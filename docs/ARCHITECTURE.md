@@ -196,7 +196,7 @@ Transient feedback (export/import confirmations, errors) uses [sonner](https://s
 
 ## Persistence (localStorage)
 
-Everything lives in the browser. There is no server-side database — the Next.js API route is a stateless relay, not storage.
+In client-only use everything lives in the browser. When the browser is linked to an Overcal server, the server owns the settings (see [Server-side settings](#server-side-settings-source-of-truth)) and `localStorage` is a local copy; events are never stored server-side beyond the aggregation snapshot. The Next.js proxy route (`/api/proxy`) is a stateless relay, not storage. With a local password, every key below is encrypted at rest (see [Local password](#local-password-lock)).
 
 | Zustand store | localStorage key | Persisted? | Notes |
 | --- | --- | --- | --- |
@@ -231,10 +231,13 @@ Everything below opens in one shared side drawer (`SettingsDrawer`, [components/
 
 Optional read/write server slice under `src/server/`. Sources are read through *connectors* (`src/server/connectors/`): ICS/WebCal (read-only) and CalDAV (read and create, e.g. Radicale, Nextcloud, iCloud, Fastmail). Environment variables:
 
-- `ADMIN_TOKEN` — bearer token for `POST /api/admin/import` and `POST /api/events` (both disabled when unset). It is also the switch for server mode: without it, the aggregation scheduler is not started and the SQLite file is never opened, so a client-only instance behaves exactly as before.
-- `SECRET_KEY` — encrypts endpoint passwords stored in SQLite (required to import `endpoints`).
-- `WEBCAL_SERVER_DB_PATH` — SQLite file (default `./webcal-server.sqlite`).
+- `ADMIN_TOKEN` — administration secret: defines the owner's passphrase on a fresh server (`POST /api/auth/setup`), acts on the owner's data (`POST /api/admin/import`, scripts) and administers accounts, but never reads another account's data. It is also the switch for server mode: without it, the aggregation scheduler is not started and no account database is opened, so a client-only instance behaves exactly as before (the P2P relay stays available). See [Accounts](#accounts).
+- `SECRET_KEY` — encrypts endpoint passwords stored in SQLite (required to import `endpoints` or add CalDAV servers from the UI). Never change it afterwards.
+- `WEBCAL_SERVER_DB_PATH` — the owner's SQLite file (default `./webcal-server.sqlite`; `/data/webcal-server.sqlite` in the image).
+- `WEBCAL_ACCOUNTS_DB_PATH`, `WEBCAL_USERS_DIR` — accounts database and per-account databases, next to the owner's file by default; keep them on the same volume.
 - `AGGREGATION_INTERVAL_MS` — aggregation cadence (default 5 min).
+- `CORS_ORIGINS` — origins allowed to call `/api/*` from another site (see [Server URL and bearer sessions](#server-url-and-bearer-sessions)); empty = same origin only.
+- `CALDAV_ALLOWED_HOSTS` — hosts non-owner accounts may use as CalDAV servers; empty = owner only.
 
 `POST /api/admin/import` takes a settings-export JSON, optionally with an `endpoints` array (`{ connectionId, kind: "caldav", url, username, password, calendar? }`) that attaches a CalDAV endpoint to a connection by id, and returns each preset's feed URL. `GET /api/feed/[token]` serves a preset as `.ics`. `POST /api/events` (`{ connectionId, calendarId?, event: { title, start, end, allDay? } }`) creates an event on a writable endpoint.
 
