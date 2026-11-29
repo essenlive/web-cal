@@ -32,4 +32,15 @@ describe("listServerEvents", () => {
 
     expect(Object.keys(listServerEvents(db, range, "b"))).toEqual(["b"]);
   });
+
+  it("keeps recurring ids unique across connections sharing a feed", () => {
+    const db = openDb(":memory:");
+    importConfig(db, { v: 1, connections: [conn("a"), conn("b")], eventTypes: [t], rules: [], presets: [] });
+    const rec = evt("uid@google.com::2026-11-23T18:00:00", "2026-11-23T18:00:00Z", "2026-11-23T19:00:00Z");
+    recordSuccess(db, "a", [rec], Date.now());
+    recordSuccess(db, "b", [rec], Date.now());
+    const all = listServerEvents(db, { start: new Date("2026-11-16T00:00:00Z"), end: new Date("2026-11-30T00:00:00Z") });
+    expect(all.a.events[0].id).toBe("a::uid@google.com::2026-11-23T18:00:00");
+    expect(all.b.events[0].id).not.toBe(all.a.events[0].id);
+  });
 });

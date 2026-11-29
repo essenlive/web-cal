@@ -34,7 +34,7 @@ export function listServerEvents(
       .filter((e) => new Date(e.end) >= range.start && new Date(e.start) <= range.end)
       .map((e) => ({
         ...e,
-        id: e.id.includes("::") ? e.id : `${conn.id}::${e.id}`,
+        id: e.id.startsWith(`${conn.id}::`) ? e.id : `${conn.id}::${e.id}`, // recurring ids are "uid::recurrenceId": only a connection prefix counts as namespaced
         calendarId: conn.id,
         eventTypeId: e.eventTypeId || "meeting",
         writable: writableIds.has(conn.id),

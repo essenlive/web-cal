@@ -9,3 +9,5 @@ next-env.d.ts
 *.sqlite
 *.sqlite3
 *.db
+*.sqlite-shm
+*.sqlite-wal
