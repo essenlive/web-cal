@@ -10,10 +10,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { generateKey, generateRoomId, buildSyncLink, importKey } from "./link";
 import { encryptEnvelope, decryptEnvelope, type Envelope } from "./crypto";
 import { openPeerChannel, type PeerChannel } from "./peer";
-import { captureBundle, applyBundle, isSettingsBundle, type SettingsBundle } from "./bundle";
+import { captureBundle, applyBundle, isSettingsBundle, isAccountOffer, type AccountOffer, type SettingsBundle, type SyncPayload } from "./bundle";
 import { getSettingsUpdatedAt } from "./clock";
 import { useServerStore } from "../../store/server";
-import { normalizeServerUrl } from "../server-api";
+import { defaultDeviceName, normalizeServerUrl, serverHeaders } from "../server-api";
 
 const WAIT_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -21,7 +21,7 @@ export type SyncStatus =
   | { phase: "idle" }
   | { phase: "waiting"; link: string }
   | { phase: "connecting" }
-  | { phase: "confirm"; incomingUpdatedAt: number; localUpdatedAt: number }
+  | { phase: "confirm"; incomingUpdatedAt: number; localUpdatedAt: number; account?: { username: string; server: string } }
   | { phase: "done"; applied: boolean }
   | { phase: "error"; message: string };
 
@@ -41,6 +41,9 @@ export function useSync() {
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** Relay in use for the current exchange, shown so a link pointing at an unknown relay is noticed. */
   const [relay, setRelay] = useState<string | null>(null);
+  const includeAccountRef = useRef(false);
+  const accountOfferRef = useRef<AccountOffer | null>(null);
+  const [accountJoin, setAccountJoin] = useState<{ phase: "idle" | "joining" | "joined" | "error"; message?: string }>({ phase: "idle" });
 
   const cleanup = useCallback(() => {
     clearTimeout(timeoutRef.current);
@@ -56,20 +59,44 @@ export function useSync() {
     channelRef.current = channel;
     setStatus({ phase: "connecting" });
     const key = keyRef.current!;
-    encryptEnvelope(key, captureBundle()).then((envelope) => channel.send(envelope));
+    void (async () => {
+      const payload: SyncPayload = captureBundle();
+      if (includeAccountRef.current) {
+        // The password never travels: a fresh one-time pairing code does, and the other device trades it for its own session.
+        const { serverUrl, sessionToken } = useServerStore.getState();
+        try {
+          const res = await fetch(`${serverUrl}/api/auth/pair`, { method: "POST", headers: serverHeaders(sessionToken) });
+          if (res.ok) {
+            const { code } = (await res.json()) as { code: string };
+            const status = await fetch(`${serverUrl}/api/server/status`, { headers: serverHeaders(sessionToken) }).then((r) => r.json()) as { username?: string | null };
+            payload.account = { server: serverUrl || window.location.origin, username: status.username ?? "", code };
+          }
+        } catch {
+          /* settings still go through; the other device just isn't offered the account */
+        }
+      }
+      channel.send(await encryptEnvelope(key, payload));
+    })();
   }, []);
 
   const onMessage = useCallback(async (data: unknown) => {
     const key = keyRef.current;
     if (!key) return;
     try {
-      const bundle = await decryptEnvelope<SettingsBundle>(key, data as Envelope);
+      const bundle = await decryptEnvelope<SyncPayload>(key, data as Envelope);
       if (!isSettingsBundle(bundle)) throw new Error("malformed bundle");
+      const offer = isAccountOffer(bundle.account) ? bundle.account : null;
+      accountOfferRef.current = offer;
       // Always let the person choose, on both ends — don't auto-discard just because
       // the local clock looks newer, since that clock can lag behind a real edit.
       // incomingUpdatedAt/localUpdatedAt are shown as a hint, not a verdict.
       incomingRef.current = bundle;
-      setStatus({ phase: "confirm", incomingUpdatedAt: bundle.updatedAt, localUpdatedAt: getSettingsUpdatedAt() });
+      setStatus({
+        phase: "confirm",
+        incomingUpdatedAt: bundle.updatedAt,
+        localUpdatedAt: getSettingsUpdatedAt(),
+        account: offer ? { username: offer.username, server: offer.server } : undefined,
+      });
     } catch {
       setStatus({ phase: "error", message: "Message reçu invalide ou corrompu — synchronisation annulée." });
       cleanup();
@@ -98,7 +125,9 @@ export function useSync() {
     [cleanup, onOpen, onMessage, onClose, onError]
   );
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (includeAccount = false) => {
+    includeAccountRef.current = includeAccount;
+    setAccountJoin({ phase: "idle" });
     const roomId = generateRoomId();
     const key = await generateKey();
     const relayBase = useServerStore.getState().serverUrl;
@@ -122,6 +151,32 @@ export function useSync() {
     [begin]
   );
 
+  /** Trades the offered pairing code for this device's own session on the sender's server. */
+  const joinAccount = useCallback(async () => {
+    const offer = accountOfferRef.current;
+    if (!offer) return;
+    setAccountJoin({ phase: "joining" });
+    try {
+      const res = await fetch(`${offer.server}/api/auth/redeem`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: offer.code, deviceName: defaultDeviceName() }),
+      });
+      const body = (await res.json().catch(() => null)) as { token?: string; username?: string; error?: string } | null;
+      if (!res.ok || !body?.token) throw new Error(body?.error ?? `Erreur HTTP ${res.status}`);
+      const store = useServerStore.getState();
+      const sameOrigin = offer.server === window.location.origin;
+      store.setServerUrl(sameOrigin ? "" : offer.server);
+      store.setSessionToken(body.token);
+      store.setUsername(body.username ?? offer.username);
+      if (sameOrigin) store.setSession(true);
+      accountOfferRef.current = null;
+      setAccountJoin({ phase: "joined" });
+    } catch (err) {
+      setAccountJoin({ phase: "error", message: err instanceof Error ? err.message : "Connexion impossible." });
+    }
+  }, []);
+
   const applyIncoming = useCallback(() => {
     if (incomingRef.current) applyBundle(incomingRef.current);
     setStatus({ phase: "done", applied: true });
@@ -138,5 +193,5 @@ export function useSync() {
     setStatus({ phase: "idle" });
   }, [cleanup]);
 
-  return { status, relay, start, join, applyIncoming, keepLocal, reset };
+  return { status, relay, accountJoin, joinAccount, start, join, applyIncoming, keepLocal, reset };
 }

@@ -15,3 +15,13 @@ describe("sync link relay", () => {
     expect(parseSyncHash(new URL(link).hash)?.relay).toBe("");
   });
 });
+
+import { isAccountOffer } from "./bundle";
+
+describe("account offer", () => {
+  it("recognises a well-formed offer only", () => {
+    expect(isAccountOffer({ server: "https://cal.example", username: "Quentin", code: "abc" })).toBe(true);
+    expect(isAccountOffer({ server: "https://cal.example", username: "Quentin" })).toBe(false);
+    expect(isAccountOffer(null)).toBe(false);
+  });
+});

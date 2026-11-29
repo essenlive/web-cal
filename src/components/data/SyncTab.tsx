@@ -11,6 +11,7 @@ import { parseSyncHash } from "../../lib/sync/link";
 import { Input } from "../ui/input";
 import { useServerStore } from "../../store";
 import { normalizeServerUrl } from "../../lib/server-api";
+import { useServerCapabilities } from "../../lib/capabilities";
 
 function QRCodeImage({ link }: { link: string }) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
@@ -30,7 +31,10 @@ function QRCodeImage({ link }: { link: string }) {
 }
 
 export function SyncTab() {
-  const { status, relay, start, join, applyIncoming, keepLocal, reset } = useSync();
+  const { status, relay, accountJoin, joinAccount, start, join, applyIncoming, keepLocal, reset } = useSync();
+  const { capabilities } = useServerCapabilities();
+  const linked = useServerStore((s) => Boolean(s.sessionToken) || (s.serverUrl === "" && s.session));
+  const [includeAccount, setIncludeAccount] = useState(false);
   const { serverUrl, setServerUrl } = useServerStore();
   const [relayDraft, setRelayDraft] = useState(serverUrl);
   const [relayError, setRelayError] = useState<string | null>(null);
@@ -86,7 +90,13 @@ export function SyncTab() {
             {relayError && <p className="text-sm text-destructive">{relayError}</p>}
             <p className="text-xs text-muted-foreground">Aucun compte nécessaire. C&rsquo;est la même adresse que dans Compte : le lien généré l&rsquo;embarque, l&rsquo;autre appareil n&rsquo;a rien à saisir.</p>
           </div>
-          <Button onClick={() => start()}>
+          {linked && capabilities.accounts && (
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={includeAccount} onChange={(e) => setIncludeAccount(e.target.checked)} />
+              <span>Donner aussi l&rsquo;accès à mon compte à l&rsquo;appareil qui ouvrira ce lien <span className="block text-xs text-muted-foreground">Un code à usage unique est envoyé, pas la passphrase ; l&rsquo;appareil obtient sa propre session, révocable.</span></span>
+            </label>
+          )}
+          <Button onClick={() => start(linked && capabilities.accounts && includeAccount)}>
             <Link2 /> Générer un lien de synchronisation
           </Button>
         </div>
@@ -129,6 +139,19 @@ export function SyncTab() {
             {status.incomingUpdatedAt > status.localUpdatedAt ? " Ils sont plus récents que les vôtres." : " Les vôtres sont plus récents."}
           </p>
           <p className="text-xs text-muted-foreground">Appliquer les réglages reçus remplacera entièrement ceux de cet appareil.{relay && <> Relais utilisé : {new URL(relay).host}.</>}</p>
+          {status.account && !linked && (
+            <div className="rounded-md bg-muted p-2 space-y-1.5">
+              <p className="text-sm">L&rsquo;autre appareil te propose le compte <strong>{status.account.username || "sans nom"}</strong> sur {new URL(status.account.server).host}.</p>
+              {accountJoin.phase === "joined" ? (
+                <p className="text-sm flex items-center gap-1.5"><Check size={14} /> Cet appareil est connecté à ce compte.</p>
+              ) : (
+                <Button size="sm" variant="outline" onClick={() => void joinAccount()} disabled={accountJoin.phase === "joining"}>
+                  {accountJoin.phase === "joining" && <Loader2 className="animate-spin" />} Me connecter à ce compte
+                </Button>
+              )}
+              {accountJoin.phase === "error" && <p className="text-sm text-destructive">{accountJoin.message}</p>}
+            </div>
+          )}
           <div className="flex gap-2">
             <Button onClick={applyIncoming}>Récupérer les réglages reçus</Button>
             <Button variant="outline" onClick={keepLocal}>Garder mes réglages</Button>
