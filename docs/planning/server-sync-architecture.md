@@ -1,6 +1,6 @@
 # Vers une architecture serveur — agrégation & synchronisation de calendriers
 
-> Statut : **document de planification**, pas encore de spec ni de code. Objectif : poser le périmètre, les options d'architecture et les questions à trancher avant de lancer un `speckit.specify`.
+> Statut : **archive de la phase de planification** — le chantier est livré (flux `.ics`, réglages côté serveur, écriture CalDAV, sessions, comptes cloisonnés, verrou local, synchro P2P). L'état réel est décrit dans [docs/ARCHITECTURE.md](../ARCHITECTURE.md) et [docs/deploy/cal.essenlive.me.md](../deploy/cal.essenlive.me.md) ; ce document garde le contexte et les options écartées (notamment keeper.sh, remplacé par nos propres connecteurs ICS/CalDAV).
 
 ## 1. Pourquoi ce chantier
 
