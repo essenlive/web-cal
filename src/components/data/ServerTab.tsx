@@ -290,7 +290,7 @@ export function ServerTab() {
               <Button onClick={() => authenticate("login")} disabled={busy || !passphrase}>
                 {busy ? <Loader2 className="animate-spin" /> : <Server />} Connecter cet appareil
               </Button>
-              <p className="text-xs text-muted-foreground">Déjà connecté sur un autre appareil ? Ouvre Données › Serveur là-bas et scanne le QR code de jumelage.</p>
+              <p className="text-xs text-muted-foreground">Déjà connecté sur un autre appareil ? Ouvre Données › Compte là-bas et scanne le QR code de jumelage.</p>
             </>
           )}
           {formError && <p className="text-sm text-destructive flex items-center gap-2"><AlertCircle className="size-4" /> {formError}</p>}

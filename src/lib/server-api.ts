@@ -19,8 +19,26 @@ export function normalizeServerUrl(input: string): string | null {
   }
 }
 
+/** What a backend can do. The UI shows or hides features by these, never by "client-only vs server". */
+export interface Capabilities {
+  /** P2P settings relay (no account needed). */
+  relay: boolean;
+  /** Accounts and device sessions. */
+  accounts: boolean;
+  /** Create, edit and delete events through the server. */
+  writeEvents: boolean;
+  /** Create calendars on CalDAV connections. */
+  createCalendar: boolean;
+  /** Per-preset .ics feeds. */
+  feeds: boolean;
+}
+
+/** Client-only: no server, so nothing that needs one. */
+export const NO_CAPABILITIES: Capabilities = { relay: false, accounts: false, writeEvents: false, createCalendar: false, feeds: false };
+
 export interface ServerStatus {
   enabled: boolean;
+  capabilities?: Capabilities;
   passphraseSet: boolean;
   authenticated: boolean;
   deviceName?: string | null;

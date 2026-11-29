@@ -13,6 +13,7 @@ import { openPeerChannel, type PeerChannel } from "./peer";
 import { captureBundle, applyBundle, isSettingsBundle, type SettingsBundle } from "./bundle";
 import { getSettingsUpdatedAt } from "./clock";
 import { useServerStore } from "../../store/server";
+import { normalizeServerUrl } from "../server-api";
 
 const WAIT_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -26,7 +27,7 @@ export type SyncStatus =
 
 function errorMessage(message: string, type?: string): string {
   if (type === "timeout") return "Ce lien n'est plus valable (déjà utilisé, expiré, ou l'autre appareil n'est plus là).";
-  if (type === "unavailable") return "Ce serveur ne propose pas de relais de synchronisation — utilisez l'export/import JSON.";
+  if (type === "unavailable") return "Aucun relais à cette adresse : renseigne ci-dessus l'adresse d'un serveur Overcal, ou utilise l'export/import JSON.";
   if (type === "network") return "Impossible de joindre le serveur Overcal — vérifiez votre connexion internet.";
   return `Erreur de connexion : ${message}${type ? ` (${type})` : ""}`;
 }
@@ -38,6 +39,8 @@ export function useSync() {
   const channelRef = useRef<PeerChannel | null>(null);
   const incomingRef = useRef<SettingsBundle | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Relay in use for the current exchange, shown so a link pointing at an unknown relay is noticed. */
+  const [relay, setRelay] = useState<string | null>(null);
 
   const cleanup = useCallback(() => {
     clearTimeout(timeoutRef.current);
@@ -86,10 +89,11 @@ export function useSync() {
   }, []);
 
   const begin = useCallback(
-    (role: "initiate" | "join", roomId: string, key: CryptoKey) => {
+    (role: "initiate" | "join", roomId: string, key: CryptoKey, relayBase: string) => {
       cleanup();
       keyRef.current = key;
-      teardownRef.current = openPeerChannel(role, roomId, { onOpen, onMessage, onClose, onError }, useServerStore.getState().serverUrl);
+      setRelay(relayBase);
+      teardownRef.current = openPeerChannel(role, roomId, { onOpen, onMessage, onClose, onError }, relayBase);
     },
     [cleanup, onOpen, onMessage, onClose, onError]
   );
@@ -97,9 +101,10 @@ export function useSync() {
   const start = useCallback(async () => {
     const roomId = generateRoomId();
     const key = await generateKey();
-    const link = await buildSyncLink(roomId, key);
+    const relayBase = useServerStore.getState().serverUrl;
+    const link = await buildSyncLink(roomId, key, relayBase);
     setStatus({ phase: "waiting", link });
-    begin("initiate", roomId, key);
+    begin("initiate", roomId, key, relayBase);
     timeoutRef.current = setTimeout(
       () => setStatus({ phase: "error", message: "Personne ne s'est connecté — générez un nouveau lien." }),
       WAIT_TIMEOUT_MS
@@ -107,10 +112,12 @@ export function useSync() {
   }, [begin]);
 
   const join = useCallback(
-    async (roomId: string, keyParam: string) => {
+    async (roomId: string, keyParam: string, linkRelay = "") => {
       setStatus({ phase: "connecting" });
       const key = await importKey(keyParam);
-      begin("join", roomId, key);
+      // The link's relay wins (the initiator is waiting there); a malformed one falls back to ours.
+      const relayBase = (linkRelay ? normalizeServerUrl(linkRelay) : null) ?? useServerStore.getState().serverUrl;
+      begin("join", roomId, key, relayBase);
     },
     [begin]
   );
@@ -131,5 +138,5 @@ export function useSync() {
     setStatus({ phase: "idle" });
   }, [cleanup]);
 
-  return { status, start, join, applyIncoming, keepLocal, reset };
+  return { status, relay, start, join, applyIncoming, keepLocal, reset };
 }

@@ -91,3 +91,12 @@ describe("bearer sessions (cross-origin clients)", () => {
     expect((await settings(new Request(url, { headers: { authorization: "Bearer nope" } }))).status).toBe(401);
   });
 });
+
+describe("status capabilities", () => {
+  it("announces the relay even without server mode, and everything with it", async () => {
+    delete process.env.ADMIN_TOKEN;
+    expect((await (await status(new Request(url))).json()).capabilities).toEqual({ relay: true, accounts: false, writeEvents: false, createCalendar: false, feeds: false });
+    process.env.ADMIN_TOKEN = "admin-secret";
+    expect((await (await status(new Request(url))).json()).capabilities).toMatchObject({ relay: true, accounts: true, createCalendar: true });
+  });
+});

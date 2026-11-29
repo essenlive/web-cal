@@ -26,16 +26,18 @@ export async function importKey(base64url: string): Promise<CryptoKey> {
   return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
 }
 
-export async function buildSyncLink(roomId: string, key: CryptoKey): Promise<string> {
+/** `relay` = base URL of the relay server ("" = the server serving the page). It rides in the fragment so the other device needs nothing configured. */
+export async function buildSyncLink(roomId: string, key: CryptoKey, relay = ""): Promise<string> {
   const keyParam = await exportKey(key);
-  return `${window.location.origin}/data#room=${roomId}&key=${keyParam}`;
+  const relayParam = relay ? `&relay=${encodeURIComponent(relay)}` : "";
+  return `${window.location.origin}/data#room=${roomId}&key=${keyParam}${relayParam}`;
 }
 
 /** Parses `room`/`key` out of `hash` (e.g. `location.hash`, leading "#" optional). Returns null if either is missing. */
-export function parseSyncHash(hash: string): { roomId: string; keyParam: string } | null {
+export function parseSyncHash(hash: string): { roomId: string; keyParam: string; relay: string } | null {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
   const roomId = params.get("room");
   const keyParam = params.get("key");
   if (!roomId || !keyParam) return null;
-  return { roomId, keyParam };
+  return { roomId, keyParam, relay: params.get("relay") ?? "" };
 }
