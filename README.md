@@ -28,6 +28,7 @@ npm run lint
 
 ## Learn more
 
+- [docs/SERVER.md](docs/SERVER.md) — server reference: overview diagram, routes, SQLite tables, security model, tests.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — global architecture, persistence, and how each building block (event sync, display types, rules engine, quick hide, theming) works, linked to the spec that introduced it.
 - [specs/](specs) — one folder per feature (spec, plan, data model, tasks), managed via [Spec Kit](.specify).
 - [TODO.md](TODO.md) — backlog of ideas not yet turned into a spec.

@@ -229,6 +229,8 @@ Everything below opens in one shared side drawer (`SettingsDrawer`, [components/
 
 ## Server feed (009-server-ics-presets)
 
+> The overview diagram, every route, the SQLite tables, the security model and how to test the server are in [SERVER.md](SERVER.md).
+
 Optional read/write server slice under `src/server/`. Sources are read through *connectors* (`src/server/connectors/`): ICS/WebCal (read-only) and CalDAV (read and create, e.g. Radicale, Nextcloud, iCloud, Fastmail). Environment variables:
 
 - `ADMIN_TOKEN` — administration secret: defines the owner's passphrase on a fresh server (`POST /api/auth/setup`), acts on the owner's data (`POST /api/admin/import`, scripts) and administers accounts, but never reads another account's data. It is also the switch for server mode: without it, the aggregation scheduler is not started and no account database is opened, so a client-only instance behaves exactly as before (the P2P relay stays available). See [Accounts](#accounts).
