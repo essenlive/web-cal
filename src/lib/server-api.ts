@@ -42,6 +42,9 @@ export interface ServerStatus {
   passphraseSet: boolean;
   authenticated: boolean;
   deviceName?: string | null;
+  /** Account this browser is signed in as. */
+  username?: string | null;
+  isOwner?: boolean;
 }
 
 export async function fetchServerStatus(base = "", token = ""): Promise<ServerStatus | null> {

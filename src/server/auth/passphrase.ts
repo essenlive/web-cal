@@ -1,5 +1,4 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import type { SqliteDb } from "../config/db";
 
 export const MIN_PASSPHRASE_LENGTH = 10;
 
@@ -17,17 +16,4 @@ export function verifyPassphraseHash(passphrase: string, stored: string): boolea
   const expected = Buffer.from(hashHex, "hex");
   const actual = scryptSync(passphrase, Buffer.from(saltHex, "hex"), expected.length);
   return timingSafeEqual(actual, expected);
-}
-
-export function isPassphraseSet(db: SqliteDb): boolean {
-  return Boolean(db.prepare("SELECT 1 FROM auth WHERE key = 'passphrase'").get());
-}
-
-export function setPassphrase(db: SqliteDb, passphrase: string): void {
-  db.prepare("INSERT INTO auth (key, value) VALUES ('passphrase', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(hashPassphrase(passphrase));
-}
-
-export function checkPassphrase(db: SqliteDb, passphrase: string): boolean {
-  const row = db.prepare("SELECT value FROM auth WHERE key = 'passphrase'").get() as { value: string } | undefined;
-  return row ? verifyPassphraseHash(passphrase, row.value) : false;
 }

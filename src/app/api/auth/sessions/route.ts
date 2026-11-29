@@ -1,21 +1,22 @@
 import { NextResponse } from "next/server";
-import { checkAuth, currentSession } from "../../../../server/auth";
-import { getDb } from "../../../../server/config/db";
+import { authenticate } from "../../../../server/auth";
+import { getAccountsDb } from "../../../../server/accounts/db";
 import { listSessions, revokeSession } from "../../../../server/auth/sessions";
 
 export const dynamic = "force-dynamic";
 
+/** This account's devices (never another account's). */
 export async function GET(request: Request) {
-  const denied = checkAuth(request);
-  if (denied) return denied;
-  return NextResponse.json({ sessions: listSessions(getDb()), currentId: currentSession(request)?.id ?? null });
+  const auth = authenticate(request);
+  if (!auth.ok) return auth.response;
+  return NextResponse.json({ sessions: listSessions(getAccountsDb(), auth.user.id), currentId: auth.session?.id ?? null });
 }
 
-/** Revokes one device session: DELETE /api/auth/sessions?id=… */
+/** Revokes one of this account's device sessions: DELETE /api/auth/sessions?id=… */
 export async function DELETE(request: Request) {
-  const denied = checkAuth(request);
-  if (denied) return denied;
+  const auth = authenticate(request);
+  if (!auth.ok) return auth.response;
   const id = new URL(request.url).searchParams.get("id");
-  if (!id || !revokeSession(getDb(), id)) return NextResponse.json({ error: "Unknown session" }, { status: 404 });
+  if (!id || !revokeSession(getAccountsDb(), id, auth.user.id)) return NextResponse.json({ error: "Unknown session" }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

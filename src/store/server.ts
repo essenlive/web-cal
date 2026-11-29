@@ -14,6 +14,9 @@ interface ServerStore {
   /** Device-session token, sent as a bearer: works across origins, unlike the cookie. */
   sessionToken: string;
   setSessionToken: (token: string) => void;
+  /** Last account name used here (not a secret): prefills the login. */
+  username: string;
+  setUsername: (username: string) => void;
   /** Same-origin only: the httpOnly session cookie is valid (mirrored here as a flag only). */
   session: boolean;
   setSession: (session: boolean) => void;
@@ -26,6 +29,8 @@ export const useServerStore = create<ServerStore>()(
       setServerUrl: (serverUrl) => set({ serverUrl, sessionToken: "", session: false }),
       sessionToken: "",
       setSessionToken: (sessionToken) => set({ sessionToken }),
+      username: "",
+      setUsername: (username) => set({ username }),
       session: false,
       setSession: (session) => set({ session }),
     }),

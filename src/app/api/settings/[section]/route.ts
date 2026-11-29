@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "../../../../server/config/db";
-import { checkAuth } from "../../../../server/auth";
+import { authenticate } from "../../../../server/auth";
 import { isSection, isValidSection, putSection } from "../../../../server/config/settings";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +10,8 @@ export const dynamic = "force-dynamic";
  * client then adopts `value` and re-applies its edit.
  */
 export async function PUT(request: Request, { params }: { params: Promise<{ section: string }> }) {
-  const denied = checkAuth(request);
-  if (denied) return denied;
+  const auth = authenticate(request);
+  if (!auth.ok) return auth.response;
   const { section } = await params;
   if (!isSection(section)) return NextResponse.json({ error: "Unknown section" }, { status: 404 });
 
@@ -25,7 +24,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ sect
   if (!Number.isInteger(body.baseRev) || !isValidSection(section, body.value)) {
     return NextResponse.json({ error: "Expected { baseRev: integer, value }" }, { status: 400 });
   }
-  const result = putSection(getDb(), section, body.baseRev as number, body.value);
+  const result = putSection(auth.db, section, body.baseRev as number, body.value);
   if (!result.ok) return NextResponse.json({ rev: result.rev, value: result.value }, { status: 409 });
   return NextResponse.json({ rev: result.rev });
 }

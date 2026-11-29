@@ -42,6 +42,13 @@ async function queryServer(token: string, base: string) {
   }
 }
 
+interface Account {
+  id: string;
+  username: string;
+  isOwner: boolean;
+  createdAt: number;
+}
+
 interface Device {
   id: string;
   deviceName: string;
@@ -63,7 +70,7 @@ const formatDate = (ms: number) => new Date(ms).toLocaleDateString("fr-FR", { da
  * already-connected device) and keeps a bearer session that never expires until revoked.
  */
 export function ServerTab() {
-  const { serverUrl, setServerUrl, sessionToken, setSessionToken, session, setSession } = useServerStore();
+  const { serverUrl, setServerUrl, sessionToken, setSessionToken, session, setSession, username, setUsername } = useServerStore();
   const token = sessionToken;
   const base = serverUrl;
   const { refresh } = useSourceSync();
@@ -72,12 +79,15 @@ export function ServerTab() {
   const [draft, setDraft] = useState("");
   const [urlDraft, setUrlDraft] = useState(serverUrl);
   const [urlError, setUrlError] = useState<string | null>(null);
+  const [usernameDraft, setUsernameDraft] = useState(username);
   const [passphrase, setPassphrase] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [test, setTest] = useState<TestState>({ phase: "idle" });
   const [devices, setDevices] = useState<{ list: Device[]; currentId: string | null } | null>(null);
+  const [accounts, setAccounts] = useState<{ list: Account[]; currentId: string } | null>(null);
+  const [invite, setInvite] = useState<{ link: string; expiresAt: number } | null>(null);
   const [pairing, setPairing] = useState<{ qr: string; expiresAt: number } | null>(null);
 
   const linked = Boolean(token) || (base === "" && session);
@@ -165,6 +175,43 @@ export function ServerTab() {
     queueMicrotask(() => void loadDevices());
   }, [linked, detection, loadDevices]);
 
+  const isOwner = status !== "checking" && status?.isOwner === true;
+
+  const loadAccounts = useCallback(async () => {
+    try {
+      const { serverUrl: b, sessionToken: t } = useServerStore.getState();
+      const res = await fetch(`${b}/api/accounts`, { headers: serverHeaders(t) });
+      if (!res.ok) return;
+      const body = (await res.json()) as { accounts: Account[]; currentId: string };
+      setAccounts({ list: body.accounts, currentId: body.currentId });
+    } catch {
+      /* the list is a convenience */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!linked || detection !== "available" || !isOwner) return;
+    queueMicrotask(() => void loadAccounts());
+  }, [linked, detection, isOwner, loadAccounts]);
+
+  async function createInvite() {
+    try {
+      const res = await fetch(`${base}/api/accounts/invitations`, { method: "POST", headers: serverHeaders(token) });
+      if (!res.ok) throw new Error(await readError(res, "Invitation impossible"));
+      const { code, expiresAt } = (await res.json()) as { code: string; expiresAt: number };
+      setInvite({ link: `${base || window.location.origin}/invite#${code}`, expiresAt });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Invitation impossible.");
+    }
+  }
+
+  async function removeAccount(account: Account) {
+    if (!window.confirm(`Supprimer le compte « ${account.username} » et toutes ses données ?`)) return;
+    const res = await fetch(`${base}/api/accounts/${account.id}`, { method: "DELETE", headers: serverHeaders(token) });
+    if (!res.ok) return toast.error(await readError(res, "Suppression impossible"));
+    void loadAccounts();
+  }
+
   async function authenticate(path: "setup" | "login") {
     setFormError(null);
     if (path === "setup" && passphrase !== confirmation) {
@@ -176,14 +223,15 @@ export function ServerTab() {
       const res = await fetch(`${base}/api/auth/${path}`, {
         method: "POST",
         headers: serverHeaders(path === "setup" ? draft.trim() : "", { "Content-Type": "application/json" }),
-        body: JSON.stringify({ passphrase, deviceName: defaultDeviceName() }),
+        body: JSON.stringify({ username: usernameDraft.trim(), passphrase, deviceName: defaultDeviceName() }),
       });
       if (!res.ok) throw new Error(await readError(res, path === "setup" ? "Définition impossible" : "Connexion impossible"));
       setPassphrase("");
       setConfirmation("");
       setDraft("");
-      const body = (await res.json().catch(() => null)) as { token?: string } | null;
+      const body = (await res.json().catch(() => null)) as { token?: string; username?: string } | null;
       if (body?.token) setSessionToken(body.token);
+      if (body?.username) setUsername(body.username);
       if (base === "") setSession(true);
       await loadStatus();
       void refresh();
@@ -199,6 +247,8 @@ export function ServerTab() {
     if (linked) await fetch(`${base}/api/auth/logout`, { method: "POST", headers: serverHeaders(token) }).catch(() => {});
     setSession(false);
     setSessionToken("");
+    setAccounts(null);
+    setInvite(null);
     setDraft("");
     setDevices(null);
     setPairing(null);
@@ -267,6 +317,8 @@ export function ServerTab() {
           {!passphraseSet ? (
             <>
               <p className="text-sm">Premier lancement : choisis une passphrase. Le jeton d&rsquo;administration n&rsquo;est demandé que cette fois et n&rsquo;est pas conservé : ensuite chaque appareil se connecte avec la passphrase.</p>
+              <label className="block text-sm font-medium" htmlFor="server-username">Identifiant du compte propriétaire</label>
+              <Input id="server-username" autoComplete="username" value={usernameDraft} onChange={(e) => setUsernameDraft(e.target.value)} placeholder="par exemple ton prénom" />
               <label className="block text-sm font-medium" htmlFor="server-token">Jeton d&rsquo;administration</label>
               <Input id="server-token" type="password" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="OVERCAL_ADMIN_TOKEN" />
               <label className="block text-sm font-medium" htmlFor="server-passphrase">Passphrase (10 caractères minimum)</label>
@@ -278,6 +330,8 @@ export function ServerTab() {
             </>
           ) : (
             <>
+              <label className="block text-sm font-medium" htmlFor="server-username">Identifiant</label>
+              <Input id="server-username" autoComplete="username" value={usernameDraft} onChange={(e) => setUsernameDraft(e.target.value)} placeholder="vide s’il n’y a qu’un compte" />
               <label className="block text-sm font-medium" htmlFor="server-passphrase">Passphrase</label>
               <Input
                 id="server-passphrase"
@@ -300,7 +354,7 @@ export function ServerTab() {
       {detection === "available" && linked && (
         <div className="space-y-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-sm text-muted-foreground flex items-center gap-2 mr-auto"><Check className="size-4" /> Cet appareil lit depuis le serveur{base ? ` ${base}` : ""}.</p>
+            <p className="text-sm text-muted-foreground flex items-center gap-2 mr-auto"><Check className="size-4" /> {status !== "checking" && status?.username ? `Connecté en tant que ${status.username}. ` : ""}Cet appareil lit depuis le serveur{base ? ` ${base}` : ""}.</p>
             <Button variant="outline" size="sm" onClick={logout}>Se déconnecter</Button>
           </div>
           {test.phase === "ok" && (
@@ -319,6 +373,31 @@ export function ServerTab() {
           )}
 
           <p className="text-xs text-muted-foreground">Sources, types, règles, presets et thèmes sont synchronisés automatiquement avec le serveur, qui fait foi : toute modification est envoyée, et si un autre appareil a modifié la même rubrique entre-temps, sa version est appliquée ici.</p>
+
+          {isOwner && (
+            <div className="rounded-lg border border-border p-3 space-y-2">
+              <p className="text-sm font-medium">Comptes de ce serveur</p>
+              <p className="text-xs text-muted-foreground">Chaque compte a ses propres sources, règles, presets et thèmes, sans accès à ceux des autres.</p>
+              {accounts && (
+                <ul className="space-y-1">
+                  {accounts.list.map((a) => (
+                    <li key={a.id} className="flex items-center gap-2 text-sm">
+                      <span className="mr-auto">{a.username}{a.isOwner ? " (propriétaire)" : ""}{a.id === accounts.currentId ? " · toi" : ""}</span>
+                      {!a.isOwner && <Button variant="ghost" size="icon" aria-label={`Supprimer ${a.username}`} onClick={() => removeAccount(a)}><Trash2 className="size-4" /></Button>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Button size="sm" variant="outline" onClick={createInvite}>Inviter quelqu&rsquo;un</Button>
+              {invite && (
+                <div className="space-y-1">
+                  <code className="block break-all text-xs bg-muted rounded px-2 py-1.5">{invite.link}</code>
+                  <Button size="sm" variant="ghost" onClick={() => navigator.clipboard.writeText(invite.link).then(() => toast.success("Lien copié"))}>Copier le lien</Button>
+                  <p className="text-xs text-muted-foreground">Valable 7 jours, à usage unique : la personne choisit son identifiant et sa passphrase.</p>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="rounded-lg border border-border p-3 space-y-2">
             <p className="text-sm font-medium">Appareils connectés</p>
