@@ -1,7 +1,7 @@
 name: Publish image
 on:
   push:
-    branches: [main, 009-server-ics-presets]
+    branches: [main]
 permissions:
   contents: read
   packages: write
