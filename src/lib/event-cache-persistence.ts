@@ -15,7 +15,8 @@
 import { isLockEnabled } from "./lock/lock";
 import { clampEntryToWindow, type ConnectionCacheEntry, type DateRange } from "./event-cache";
 
-const STORAGE_KEY = "overcal:event-cache";
+// v2: ids of recurring events from the server used to lack the connection prefix; old snapshots would collide.
+const STORAGE_KEY = "overcal:event-cache:v2";
 /** Insurance against a pathological feed (heavy recurrence expansion) eating the
  *  localStorage quota shared with the app's other six persisted stores. */
 const MAX_BYTES = 4 * 1024 * 1024;

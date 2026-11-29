@@ -28,7 +28,7 @@ export const viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         {/* Default app font — a <link> here (rather than a CSS @import in globals.css)
             lets the browser's preload scanner fetch it in parallel with the page's own
