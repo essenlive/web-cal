@@ -68,6 +68,22 @@ export function createCaldavConnector(endpoint: CaldavEndpoint): Connector {
       if (!res.ok) throw new Error(`CalDAV create failed: ${res.status} ${res.statusText}`);
       return uid;
     },
+    async createCalendar(name, color) {
+      const c = await client();
+      const account = await c.createAccount({ account: { serverUrl: endpoint.url, accountType: "caldav" } });
+      if (!account.homeUrl) throw new ConnectorError("Le serveur CalDAV n'expose pas de dossier de calendriers", 502);
+      // A readable, collision-proof folder name: the display name carries the real label.
+      const slug = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "calendrier";
+      const url = `${account.homeUrl.replace(/\/?$/, "/")}${slug}-${crypto.randomUUID().slice(0, 6)}/`;
+      const props: Record<string, unknown> = {
+        "d:displayname": { _text: name },
+        "c:supported-calendar-component-set": { "c:comp": { _attributes: { name: "VEVENT" } } },
+      };
+      if (color) props["ca:calendar-color"] = { _text: color };
+      const [res] = await c.makeCalendar({ url, props });
+      if (!res?.ok) throw new ConnectorError(`CalDAV MKCALENDAR a échoué : ${res?.status ?? "?"} ${res?.statusText ?? ""}`.trim(), res?.status === 403 ? 403 : 502);
+      return { id: url, name };
+    },
     async updateEvent(uid, patch: EventPatch, etag, calendarId) {
       const c = await client();
       const calendar = await pickCalendar(c, calendarId);

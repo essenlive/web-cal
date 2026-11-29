@@ -7,6 +7,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { toast } from "sonner";
 import { useConnectionStore, useServerStore } from "../../store";
+import { CaldavPanel } from "./CaldavPanel";
 import { useSourceSync } from "../../context/DataProviderContext";
 import { BackendError, ServerBackend } from "../../lib/backend";
 import { defaultDeviceName, fetchServerStatus, normalizeServerUrl, serverHeaders, type ServerStatus } from "../../lib/server-api";
@@ -398,6 +399,8 @@ export function ServerTab() {
               )}
             </div>
           )}
+
+          {status !== "checking" && status?.capabilities?.createCalendar && <CaldavPanel />}
 
           <div className="rounded-lg border border-border p-3 space-y-2">
             <p className="text-sm font-medium">Appareils connectés</p>

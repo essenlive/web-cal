@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -9,7 +9,8 @@ import { defaultDeviceName } from "../../lib/server-api";
 
 /** Landing page of an invitation link: /invite#<code>. The person picks an account name and passphrase. */
 export default function InvitePage() {
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState<string | null>(null);
+  const hashRef = useRef<string | null>(null);
   const [username, setUsername] = useState("");
   const [passphrase, setPassphrase] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -17,10 +18,13 @@ export default function InvitePage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fromHash = window.location.hash.slice(1);
-    // Drop the code from the address bar and history straight away.
-    window.history.replaceState(null, "", window.location.pathname);
-    queueMicrotask(() => setCode(fromHash));
+    // Read the code once and drop it from the address bar and history straight away (effects run twice in development).
+    if (hashRef.current === null) {
+      hashRef.current = window.location.hash.slice(1);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    const found = hashRef.current;
+    queueMicrotask(() => setCode(found));
   }, []);
 
   async function submit() {
@@ -46,6 +50,7 @@ export default function InvitePage() {
     }
   }
 
+  if (code === null) return null;
   if (!code) {
     return (
       <main className="min-h-screen flex items-center justify-center p-6 text-center">

@@ -139,7 +139,7 @@ export function SyncTab() {
             {status.incomingUpdatedAt > status.localUpdatedAt ? " Ils sont plus récents que les vôtres." : " Les vôtres sont plus récents."}
           </p>
           <p className="text-xs text-muted-foreground">Appliquer les réglages reçus remplacera entièrement ceux de cet appareil.{relay && <> Relais utilisé : {new URL(relay).host}.</>}</p>
-          {status.account && !linked && (
+          {status.account && (!linked || accountJoin.phase === "joined") && (
             <div className="rounded-md bg-muted p-2 space-y-1.5">
               <p className="text-sm">L&rsquo;autre appareil te propose le compte <strong>{status.account.username || "sans nom"}</strong> sur {new URL(status.account.server).host}.</p>
               {accountJoin.phase === "joined" ? (

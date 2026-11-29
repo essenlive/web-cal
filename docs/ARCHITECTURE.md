@@ -259,3 +259,30 @@ Any client can talk to any Overcal server. The Server tab has an "Adresse du ser
 - **Bearer sessions.** `login`, `setup` and `redeem` return `{ ok, session, token }` in addition to setting the cookie. The token is the same device-session token (only its sha256 is stored server-side); the client keeps it and sends `Authorization: Bearer`, which works across origins where the cookie does not. `sessionTokenOf` reads the bearer unless it equals `ADMIN_TOKEN`, then the cookie. Revoking the device in "Appareils connectés" invalidates both; a client that finds its bearer revoked forgets it.
 - **Cross-origin is opt-in.** [proxy.ts](../src/proxy.ts) adds CORS headers to `/api/*` only when `CORS_ORIGINS` lists origins (comma-separated, or `*`). Credentials are never requested cross-origin, so allowing an origin grants no ambient access: a page still needs a valid session token. An `https` page cannot call an `http` server (mixed content); use `https`.
 - QR pairing links point at `serverUrl || origin`.
+
+## Client-only, server and accounts: one interface
+
+The UI never asks "which mode?", it asks what the server behind it can do. `/api/server/status` returns `capabilities` (`relay`, `accounts`, `writeEvents`, `createCalendar`, `feeds`); `useServerCapabilities()` ([lib/capabilities.ts](../src/lib/capabilities.ts)) exposes them, with none when no server answers. The relay needs no configuration, so a server without `ADMIN_TOKEN` still announces `relay: true`. Data › **Compte** holds the server address and account, **Synchroniser** the P2P link, **Verrou** the local password. A `LocalBackend` mirroring `ServerBackend` was not built: local events and settings don't go through a request/response API, so it would only wrap stores that components already read directly.
+
+### P2P sync without an account
+
+The sync link carries the relay address in its fragment (`#room=…&key=…&relay=<url>`), so the other device needs no configuration; the relay is unauthenticated and sees only AES-GCM ciphertext. The Sync tab edits the same server address as the Compte tab. A link pointing at an unfamiliar relay shows its host on the confirmation step.
+
+### Local password (lock)
+
+[lib/lock/lock.ts](../src/lib/lock/lock.ts) encrypts everything the stores persist (`LOCKED_KEYS`, including the server session token) with AES-GCM; the key comes from the password (PBKDF2-SHA-256, 600k iterations, per-device salt) and lives in memory, optionally in `sessionStorage` for the tab. The shared `storage` adapter is the single hook point: transparent and synchronous while the lock is off; while locked it returns nothing and **drops writes**, so stores hydrating from defaults can never overwrite encrypted data. `LockGate` holds the app back until unlocked, then `rehydrateStores()` re-reads every store (without bumping the sync clock). The event cache is not persisted while the lock is on. There is no recovery: forgotten password = wipe the device, then import or sync back.
+
+### Accounts
+
+- **One database per account.** [accounts/db.ts](../src/server/accounts/db.ts) holds `users`, device `sessions`, `pairing_codes` and `invitations` in `webcal-accounts.sqlite`. Each account's settings, snapshots and feed tokens live in its own SQLite file (`webcal-users/<id>.sqlite`); the owner keeps the original data file, so nothing was migrated. A route can only reach the database `authenticate()` hands it, which is what keeps accounts apart (no `WHERE user_id` to forget). Both files sit next to `WEBCAL_SERVER_DB_PATH` unless `WEBCAL_ACCOUNTS_DB_PATH` / `WEBCAL_USERS_DIR` say otherwise — keep them on the same volume.
+- **Migration.** On first start with an empty accounts database, the legacy passphrase and device sessions become the owner account (username `owner`); devices stay signed in. A bare passphrase still logs in while there is exactly one account.
+- **Roles.** The first account is the owner. The owner (or `ADMIN_TOKEN`) creates single-use, 7-day invitations (`POST /api/accounts/invitations`, link `/invite#code`), lists and deletes other accounts (`/api/accounts`). `ADMIN_TOKEN` acts on the owner's data (scripts, `/api/admin/import`) and resets a passphrase through `/api/auth/setup`; it never reads another account's data.
+- **Login** is username + passphrase, rate-limited per address and per account name. Feed URLs are looked up across accounts by token and serve only the preset they belong to. The aggregation scheduler runs one cycle per account database.
+
+### Pairing another device through the P2P link
+
+A signed-in device may tick "donner aussi l'accès à mon compte" when generating a sync link. It then adds `{ server, username, code }` to the encrypted payload, where `code` is a fresh one-time pairing code (`/api/auth/pair`, 5 minutes). The other device trades it at `/api/auth/redeem` for its own revocable session and stores server URL and token. The passphrase itself is never sent (the client doesn't keep it).
+
+### CalDAV calendars from the UI
+
+`POST /api/caldav` adds a CalDAV server (one connection per calendar it holds, or a first one named after it when empty); `POST /api/calendars` creates a calendar (`MKCALENDAR` through `tsdav`) on the server behind an existing connection and registers it as a new source. Credentials stay on the server, encrypted with `SECRET_KEY`; the browser only knows ids (`serverOnly` connections). The server fetches whatever address it is given from inside the network, so only the owner may choose any address; other accounts are limited to hosts listed in `CALDAV_ALLOWED_HOSTS`. Radicale's own user rights stay in Radicale's configuration. Verified against a real Radicale (`CALDAV_TEST_URL`).
