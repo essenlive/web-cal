@@ -10,7 +10,7 @@ Deep-dive reference for how web-cal is built. For a quick start, see [README.md]
 src/
   app/                # Next.js App Router — routes only, no logic
     page.tsx           # / — calendar
-    data/ stats/ debug/  # /data (export, import, AI settings, sync, reset), /stats, /debug
+    data/ stats/ debug/  # /data (export, import, sync, server, reset), /stats, /debug
     settings/page.tsx  # /settings — kept as a bookmark: opens the Préférences drawer
     api/proxy/route.ts # same-origin WebCal (.ics) fetch relay
     layout.tsx, providers.tsx, globals.css
@@ -168,7 +168,7 @@ Display types can use the same textures: `EventType.pattern` is drawn in the typ
 
 ## Onboarding ("Bien démarrer")
 
-A checklist at the top of the Help drawer ([GettingStarted.tsx](../src/components/settings/GettingStarted.tsx)). Its steps are **derived from the stores, not tracked** ([lib/onboarding.ts](../src/lib/onboarding.ts) `onboardingSteps()`): a non-demo source exists; a type outside `DEFAULT_EVENT_TYPES`; a name/event rule whose id isn't a seeded `seed-…` one; and, as bonus steps, removing the demo source (offered once a real source exists), a preset, a custom or non-"Clair" theme, and a successful AI import. That last one is the only thing not derivable, so it's a flag in the one new persisted key, `overcal:onboarding` (`aiImported`, plus `dismissed`). Deleting what ticked a step un-ticks it, and importing settings ticks whatever they contain.
+A checklist at the top of the Help drawer ([GettingStarted.tsx](../src/components/settings/GettingStarted.tsx)). Its steps are **derived from the stores, not tracked** ([lib/onboarding.ts](../src/lib/onboarding.ts) `onboardingSteps()`): a non-demo source exists; a type outside `DEFAULT_EVENT_TYPES`; a name/event rule whose id isn't a seeded `seed-…` one; and, as bonus steps, removing the demo source (offered once a real source exists), a preset and a custom or non-"Clair" theme. The only persisted flag is `dismissed`, in `overcal:onboarding`. Deleting what ticked a step un-ticks it, and importing settings ticks whatever they contain.
 
 `CalendarPage`'s `useOnboarding()` opens the Help drawer by itself on a fresh instance (only the demo source, not dismissed) — at most once per tab session (a `sessionStorage` flag) — and toasts "C'est prêt" on the transition to all core steps done (never on load). "Réinitialiser" clears `overcal:onboarding` too.
 
@@ -224,5 +224,65 @@ Everything below opens in one shared side drawer (`SettingsDrawer`, [components/
 - **Types** — sidebar **Types** section, see [Display types](#display-types).
 - **Règles** — sidebar **Règles** section, see [Display rules engine](#display-rules-engine).
 - **Thème** — sidebar **Thème** section: every theme, including the two built-ins, is listed and selectable inline; editing opens the same drawer. See [Global theming](#global-theming).
-- **Réglages** — sidebar **Réglages** section (toggles and timezone inline); its label opens `PreferencesPanel` ([components/settings/PreferencesPanel.tsx](../src/components/settings/PreferencesPanel.tsx)) with the same options described. Export, import, AI settings, sync and reset live on the `/data` page. `/settings` is kept only as a redirect (`src/app/settings/page.tsx`) that opens this panel then bounces to `/`.
+- **Réglages** — sidebar **Réglages** section (toggles and timezone inline); its label opens `PreferencesPanel` ([components/settings/PreferencesPanel.tsx](../src/components/settings/PreferencesPanel.tsx)) with the same options described. Export, import, sync, server and reset live on the `/data` page. `/settings` is kept only as a redirect (`src/app/settings/page.tsx`) that opens this panel then bounces to `/`.
 - **Aide** — sidebar footer "?" button: the "Bien démarrer" checklist and how the app fits together (`HelpPanel`).
+
+## Server feed (009-server-ics-presets)
+
+Optional read/write server slice under `src/server/`. Sources are read through *connectors* (`src/server/connectors/`): ICS/WebCal (read-only) and CalDAV (read and create, e.g. Radicale, Nextcloud, iCloud, Fastmail). Environment variables:
+
+- `ADMIN_TOKEN` — bearer token for `POST /api/admin/import` and `POST /api/events` (both disabled when unset). It is also the switch for server mode: without it, the aggregation scheduler is not started and the SQLite file is never opened, so a client-only instance behaves exactly as before.
+- `SECRET_KEY` — encrypts endpoint passwords stored in SQLite (required to import `endpoints`).
+- `WEBCAL_SERVER_DB_PATH` — SQLite file (default `./webcal-server.sqlite`).
+- `AGGREGATION_INTERVAL_MS` — aggregation cadence (default 5 min).
+
+`POST /api/admin/import` takes a settings-export JSON, optionally with an `endpoints` array (`{ connectionId, kind: "caldav", url, username, password, calendar? }`) that attaches a CalDAV endpoint to a connection by id, and returns each preset's feed URL. `GET /api/feed/[token]` serves a preset as `.ics`. `POST /api/events` (`{ connectionId, calendarId?, event: { title, start, end, allDay? } }`) creates an event on a writable endpoint.
+
+
+## Server-side settings (source of truth)
+
+When a browser is linked to an Overcal server, the server owns the settings. `GET /api/settings` returns every section (`connections`, `eventTypes`, `rules`, `presets`, `themes`, `ui`) with one integer revision each; `PUT /api/settings/<section>` takes `{ baseRev, value }` and answers `409 { rev, value }` when the section moved since (`src/server/config/settings.ts`). The client (`src/lib/sync/server-settings.ts`, started by `SessionSync`) pulls on load, pushes each edited section after 800 ms, and adopts the server's value on a conflict. Revisions and a hash of the last synced value sit in `overcal:server-settings-meta`, so an edit made offline is pushed on the next load. Granularity is the section for now (per-item revisions later); `ui.view` stays per device. The admin import (`/api/admin/import`) still works and bumps the same revisions.
+
+## Editing events through the server
+
+Sources with a CalDAV endpoint are writable. The snapshot keeps each event's CalDAV `etag` and a `writable` flag (`server/events/query.ts`); `PATCH /api/events` ({ connectionId, id, etag, patch }) and `DELETE /api/events` pass the etag as `If-Match` (`server/connectors/caldav.ts`), so an event changed elsewhere answers `412` instead of being overwritten. Edits go through the event's own VEVENT (other properties are preserved); recurring events (`RRULE` / `RECURRENCE-ID`) are refused with `422`. The UI is `EventEditDialog`, opened from the event detail. `tests/server/caldav.integration.test.ts` covers it against a real Radicale (`CALDAV_TEST_URL`).
+
+## Client backend interface
+
+All client → server calls for events and settings go through `ServerBackend` ([lib/backend.ts](../src/lib/backend.ts)): `events`, `createEvent`, `updateEvent`, `deleteEvent`, `getSettings`, `putSection`, with one `BackendError` (status, Retry-After). `useBackend()` returns it while the browser is linked and `null` in client-only mode, so components just test for `null`. The sources' direct fetching (`WebCalProvider`) stays a separate path for client-only. Login, pairing and device management (`/api/auth/*`) stay in the Server tab since they run before any session exists.
+
+## Server URL and bearer sessions
+
+Any client can talk to any Overcal server. The Server tab has an "Adresse du serveur" field ([store/server.ts](../src/store/server.ts) `serverUrl`): empty means the server that serves the page (same origin, as before), otherwise the base URL of another server. `ServerBackend`, `ServerProvider`, the status probe and the P2P relay all prefix their requests with it.
+
+- **No admin token in the browser.** `ADMIN_TOKEN` is typed once, only to define the passphrase on a fresh server (`POST /api/auth/setup`), and is never persisted. Persisted state from older versions is migrated by dropping the old `token` field.
+- **Bearer sessions.** `login`, `setup` and `redeem` return `{ ok, session, token }` in addition to setting the cookie. The token is the same device-session token (only its sha256 is stored server-side); the client keeps it and sends `Authorization: Bearer`, which works across origins where the cookie does not. `sessionTokenOf` reads the bearer unless it equals `ADMIN_TOKEN`, then the cookie. Revoking the device in "Appareils connectés" invalidates both; a client that finds its bearer revoked forgets it.
+- **Cross-origin is opt-in.** [proxy.ts](../src/proxy.ts) adds CORS headers to `/api/*` only when `CORS_ORIGINS` lists origins (comma-separated, or `*`). Credentials are never requested cross-origin, so allowing an origin grants no ambient access: a page still needs a valid session token. An `https` page cannot call an `http` server (mixed content); use `https`.
+- QR pairing links point at `serverUrl || origin`.
+
+## Client-only, server and accounts: one interface
+
+The UI never asks "which mode?", it asks what the server behind it can do. `/api/server/status` returns `capabilities` (`relay`, `accounts`, `writeEvents`, `createCalendar`, `feeds`); `useServerCapabilities()` ([lib/capabilities.ts](../src/lib/capabilities.ts)) exposes them, with none when no server answers. The relay needs no configuration, so a server without `ADMIN_TOKEN` still announces `relay: true`. Data › **Compte** holds the server address and account, **Synchroniser** the P2P link, **Verrou** the local password. A `LocalBackend` mirroring `ServerBackend` was not built: local events and settings don't go through a request/response API, so it would only wrap stores that components already read directly.
+
+### P2P sync without an account
+
+The sync link carries the relay address in its fragment (`#room=…&key=…&relay=<url>`), so the other device needs no configuration; the relay is unauthenticated and sees only AES-GCM ciphertext. The Sync tab edits the same server address as the Compte tab. A link pointing at an unfamiliar relay shows its host on the confirmation step.
+
+### Local password (lock)
+
+[lib/lock/lock.ts](../src/lib/lock/lock.ts) encrypts everything the stores persist (`LOCKED_KEYS`, including the server session token) with AES-GCM; the key comes from the password (PBKDF2-SHA-256, 600k iterations, per-device salt) and lives in memory, optionally in `sessionStorage` for the tab. The shared `storage` adapter is the single hook point: transparent and synchronous while the lock is off; while locked it returns nothing and **drops writes**, so stores hydrating from defaults can never overwrite encrypted data. `LockGate` holds the app back until unlocked, then `rehydrateStores()` re-reads every store (without bumping the sync clock). The event cache is not persisted while the lock is on. There is no recovery: forgotten password = wipe the device, then import or sync back.
+
+### Accounts
+
+- **One database per account.** [accounts/db.ts](../src/server/accounts/db.ts) holds `users`, device `sessions`, `pairing_codes` and `invitations` in `webcal-accounts.sqlite`. Each account's settings, snapshots and feed tokens live in its own SQLite file (`webcal-users/<id>.sqlite`); the owner keeps the original data file, so nothing was migrated. A route can only reach the database `authenticate()` hands it, which is what keeps accounts apart (no `WHERE user_id` to forget). Both files sit next to `WEBCAL_SERVER_DB_PATH` unless `WEBCAL_ACCOUNTS_DB_PATH` / `WEBCAL_USERS_DIR` say otherwise — keep them on the same volume.
+- **Migration.** On first start with an empty accounts database, the legacy passphrase and device sessions become the owner account (username `owner`); devices stay signed in. A bare passphrase still logs in while there is exactly one account.
+- **Roles.** The first account is the owner. The owner (or `ADMIN_TOKEN`) creates single-use, 7-day invitations (`POST /api/accounts/invitations`, link `/invite#code`), lists and deletes other accounts (`/api/accounts`). `ADMIN_TOKEN` acts on the owner's data (scripts, `/api/admin/import`) and resets a passphrase through `/api/auth/setup`; it never reads another account's data.
+- **Login** is username + passphrase, rate-limited per address and per account name. Feed URLs are looked up across accounts by token and serve only the preset they belong to. The aggregation scheduler runs one cycle per account database.
+
+### Pairing another device through the P2P link
+
+A signed-in device may tick "donner aussi l'accès à mon compte" when generating a sync link. It then adds `{ server, username, code }` to the encrypted payload, where `code` is a fresh one-time pairing code (`/api/auth/pair`, 5 minutes). The other device trades it at `/api/auth/redeem` for its own revocable session and stores server URL and token. The passphrase itself is never sent (the client doesn't keep it).
+
+### CalDAV calendars from the UI
+
+`POST /api/caldav` adds a CalDAV server (one connection per calendar it holds, or a first one named after it when empty); `POST /api/calendars` creates a calendar (`MKCALENDAR` through `tsdav`) on the server behind an existing connection and registers it as a new source. Credentials stay on the server, encrypted with `SECRET_KEY`; the browser only knows ids (`serverOnly` connections). The server fetches whatever address it is given from inside the network, so only the owner may choose any address; other accounts are limited to hosts listed in `CALDAV_ALLOWED_HOSTS`. Radicale's own user rights stay in Radicale's configuration. Verified against a real Radicale (`CALDAV_TEST_URL`).

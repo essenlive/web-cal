@@ -6,6 +6,7 @@ import { getActiveTheme, loadGoogleFont, resolveThemeCssVars } from "../lib/them
 import { Toaster } from "../components/ui/sonner";
 import { TooltipProvider } from "../components/ui/tooltip";
 import { ErrorBoundary } from "../components/ErrorBoundary";
+import { LockGate } from "../components/LockGate";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const { customThemes, selectedThemeId, systemThemes, previewTheme } = useThemeStore();
@@ -43,7 +44,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ErrorBoundary>
       <TooltipProvider delayDuration={300}>
-        {children}
+        <LockGate>{children}</LockGate>
         <Toaster theme={activeTheme.mode} />
       </TooltipProvider>
     </ErrorBoundary>

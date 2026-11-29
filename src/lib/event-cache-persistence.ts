@@ -12,6 +12,7 @@
  * smaller, more direct piece of code either way.
  */
 
+import { isLockEnabled } from "./lock/lock";
 import { clampEntryToWindow, type ConnectionCacheEntry, type DateRange } from "./event-cache";
 
 const STORAGE_KEY = "overcal:event-cache";
@@ -20,7 +21,7 @@ const STORAGE_KEY = "overcal:event-cache";
 const MAX_BYTES = 4 * 1024 * 1024;
 
 export function readPersistedCache(): Map<string, ConnectionCacheEntry> | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || isLockEnabled()) return null;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
@@ -34,7 +35,7 @@ export function readPersistedCache(): Map<string, ConnectionCacheEntry> | null {
 /** Clamps every entry to `windowRange` before serializing, so persisted size stays
  *  bounded regardless of how much a long session accumulated in the live cache. */
 export function writePersistedCache(cache: Map<string, ConnectionCacheEntry>, windowRange: DateRange): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || isLockEnabled()) return; // event titles must not sit in clear next to a lock
   try {
     const clamped: Record<string, ConnectionCacheEntry> = {};
     for (const [id, entry] of cache) clamped[id] = clampEntryToWindow(entry, windowRange);
