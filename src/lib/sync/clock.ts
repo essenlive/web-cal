@@ -18,6 +18,18 @@ export function setSettingsUpdatedAt(ms: number): void {
   if (typeof window !== "undefined") localStorage.setItem(KEY, String(ms));
 }
 
+let suppressed = false;
+
+/** Runs `fn` without counting store changes as edits (an unlock re-reads the stores; nothing was edited). */
+export async function withoutClockBump(fn: () => Promise<void>): Promise<void> {
+  suppressed = true;
+  try {
+    await fn();
+  } finally {
+    suppressed = false;
+  }
+}
+
 export function bumpSettingsUpdatedAt(): void {
-  setSettingsUpdatedAt(Date.now());
+  if (!suppressed) setSettingsUpdatedAt(Date.now());
 }

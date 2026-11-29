@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import { getDb } from "../../../../server/config/db";
 import { importConfig, isImportableConfig } from "../../../../server/config/import";
-import { checkAuth } from "../../../../server/auth";
+import { authenticate } from "../../../../server/auth";
 
 export async function POST(request: Request) {
-  const denied = checkAuth(request);
-  if (denied) return denied;
+  const auth = authenticate(request);
+  if (!auth.ok) return auth.response;
 
   let body: unknown;
   try {
@@ -21,7 +20,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const db = getDb();
+  const db = auth.db;
   const result = importConfig(db, body);
   return NextResponse.json(result, { status: 200 });
 }

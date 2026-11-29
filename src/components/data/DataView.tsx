@@ -7,6 +7,7 @@ import { ImportTab } from "./ImportTab";
 import { SyncTab } from "./SyncTab";
 import { ServerTab } from "./ServerTab";
 import { ResetTab } from "./ResetTab";
+import { LockTab } from "./LockTab";
 
 const TABS = [
   {
@@ -22,12 +23,17 @@ const TABS = [
   {
     id: "sync",
     label: "Synchroniser",
-    description: "Transfère tes réglages vers un autre appareil via le serveur Overcal (relais chiffré de bout en bout, rien n'est conservé).",
+    description: "Transfère tes réglages vers un autre appareil par un relais chiffré de bout en bout (rien n'est conservé). Fonctionne avec ou sans compte.",
   },
   {
     id: "server",
-    label: "Serveur",
-    description: "Lit tes calendriers depuis le serveur Overcal qui sert cette page, avec ton jeton d'administration.",
+    label: "Compte",
+    description: "Connecte cet appareil à un serveur Overcal (celui de cette page ou un autre) : calendriers agrégés, réglages synchronisés, appareils.",
+  },
+  {
+    id: "lock",
+    label: "Verrou",
+    description: "Protège les réglages de cet appareil par un mot de passe local (chiffrement).",
   },
   {
     id: "reset",
@@ -72,6 +78,7 @@ export function DataView() {
       {tab === "import" && <ImportTab />}
       {tab === "sync" && <SyncTab />}
       {tab === "server" && <ServerTab />}
+      {tab === "lock" && <LockTab />}
       {tab === "reset" && <ResetTab />}
     </div>
   );

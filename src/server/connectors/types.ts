@@ -45,6 +45,8 @@ export interface Connector {
   /** `etag` is the tag the caller last saw; a mismatch fails with ConnectorError 412. Recurring events are refused (422). */
   updateEvent?(uid: string, patch: EventPatch, etag?: string, calendarId?: string): Promise<void>;
   deleteEvent?(uid: string, etag?: string, calendarId?: string): Promise<void>;
+  /** Creates a calendar on the server (CalDAV MKCALENDAR). `id` is the new calendar's URL. */
+  createCalendar?(name: string, color?: string): Promise<ConnectorCalendar>;
 }
 
 /** Server-only endpoint settings, attached to an imported connection by id. */

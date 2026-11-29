@@ -43,9 +43,13 @@ export async function runAggregationCycle(db: SqliteDb, deps: CycleDeps = {}): P
 
 let timer: ReturnType<typeof setInterval> | undefined;
 
-export function startScheduler(db: SqliteDb, intervalMs = Number(process.env.AGGREGATION_INTERVAL_MS) || 5 * 60_000): void {
+/** `databases` is re-evaluated on each tick: one aggregation cycle per account database. */
+export function startScheduler(databases: () => SqliteDb[], intervalMs = Number(process.env.AGGREGATION_INTERVAL_MS) || 5 * 60_000): void {
   if (timer) return;
-  const tick = () => void runAggregationCycle(db).catch((e) => console.error("aggregation cycle failed", e));
+  const tick = () =>
+    void (async () => {
+      for (const db of databases()) await runAggregationCycle(db).catch((e) => console.error("aggregation cycle failed", e));
+    })();
   tick();
   timer = setInterval(tick, intervalMs);
   timer.unref?.();

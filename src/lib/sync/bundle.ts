@@ -36,6 +36,22 @@ export interface SettingsBundle {
   };
 }
 
+/** A one-time pairing code for the sender's account, carried inside the encrypted payload. Never part of an export file. */
+export interface AccountOffer {
+  /** Absolute base URL of the server the code is valid on. */
+  server: string;
+  username: string;
+  code: string;
+}
+
+/** What travels between two devices: the settings, plus (only when the sender chose so) an access offer. */
+export type SyncPayload = SettingsBundle & { account?: AccountOffer };
+
+export function isAccountOffer(value: unknown): value is AccountOffer {
+  const o = value as Record<string, unknown> | null;
+  return Boolean(o) && typeof o === "object" && typeof o!.server === "string" && typeof o!.username === "string" && typeof o!.code === "string";
+}
+
 export function captureBundle(): SettingsBundle {
   const ui = useUIStore.getState();
   const themes = useThemeStore.getState();

@@ -31,6 +31,13 @@ export interface ServerConnectionEvents {
   writable: boolean;
 }
 
+/** A source the server just created: the browser registers it by id (its URL and credentials stay server-side). */
+export interface NewSource {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export interface NewEventInput {
   title: string;
   start: string;
@@ -96,6 +103,20 @@ export class ServerBackend {
   async deleteEvent(connectionId: string, id: string, etag: string | undefined): Promise<void> {
     const res = await this.request("/api/events", { method: "DELETE", body: JSON.stringify({ connectionId, id, etag }) });
     if (!res.ok) return this.fail(res);
+  }
+
+  /** Adds a CalDAV server (one source per calendar it holds). The credentials stay on the server. */
+  async addCaldavServer(input: { name: string; color: string; url: string; username: string; password: string }): Promise<NewSource[]> {
+    const res = await this.request("/api/caldav", { method: "POST", body: JSON.stringify(input) });
+    if (!res.ok) return this.fail(res);
+    return ((await res.json()) as { connections: NewSource[] }).connections;
+  }
+
+  /** Creates a calendar on the CalDAV server behind `connectionId`; it comes back as a new source. */
+  async createCalendar(connectionId: string, name: string, color: string): Promise<NewSource> {
+    const res = await this.request("/api/calendars", { method: "POST", body: JSON.stringify({ connectionId, name, color }) });
+    if (!res.ok) return this.fail(res);
+    return ((await res.json()) as { connection: NewSource }).connection;
   }
 
   async getSettings(): Promise<ServerSettingsDocument> {

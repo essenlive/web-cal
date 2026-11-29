@@ -4,6 +4,13 @@ export async function register() {
   // SQLite file nor starts the aggregation scheduler.
   if (!process.env.ADMIN_TOKEN) return;
   const { getDb } = await import("./server/config/db");
+  const { getAccountsDb } = await import("./server/accounts/db");
+  const { listUsers, userDb } = await import("./server/accounts/users");
   const { startScheduler } = await import("./server/aggregation/scheduler");
-  startScheduler(getDb());
+  // One aggregation cycle covers every account, each against its own database. The list is read
+  // on every tick so an account created later is picked up without a restart.
+  startScheduler(() => {
+    const users = listUsers(getAccountsDb());
+    return users.length ? users.map((u) => userDb(u)) : [getDb()];
+  });
 }
