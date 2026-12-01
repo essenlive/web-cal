@@ -17,19 +17,22 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Download, Loader2 } from "lucide-react";
 import {
   Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { cn } from "../lib/utils";
+import { overlapsRange } from "../lib/eventStats";
 import { useConnectionStore, useEventTypeStore, useRuleStore, useEventsStore } from "../store";
 import { useEventStatsByGroup } from "../hooks/useEventStatsByGroup";
 import { useEventPeriod } from "../hooks/useEventPeriod";
+import { useResolvedEvents } from "../hooks/useResolvedEvents";
+import { downloadCsv } from "../lib/csv";
 import {
   formatHours, emptyStats, enumerateBuckets, fillBuckets, bucketLabel,
   GRANULARITIES, type RangeStats, type BucketGranularity,
 } from "../lib/eventStats";
-import { describeMatch } from "../lib/rules";
+import { describeMatch, findMatchingRule } from "../lib/rules";
 import { EnsureSourceRule } from "../components/settings/RulesPanel";
 import { ItemBadge } from "../components/sidebar/ItemRow";
 import { EventPeriodPicker } from "../components/events/EventPeriodPicker";
@@ -59,10 +62,12 @@ interface GroupRow {
 /** Legend entries double as a filter: click one to hide/show its series everywhere on the
  *  page (chart + table). Hidden entries stay listed, dimmed and struck through, so they can
  *  be toggled back on. */
-function Legend({ groups, hidden, onToggle, onReset }: {
+function Legend({ groups, hidden, onToggle, onSolo, onInvert, onReset }: {
   groups: GroupRow[];
   hidden: Set<string>;
   onToggle: (key: string) => void;
+  onSolo: (key: string) => void;
+  onInvert: () => void;
   onReset: () => void;
 }) {
   return (
@@ -74,8 +79,10 @@ function Legend({ groups, hidden, onToggle, onReset }: {
             key={g.key}
             type="button"
             onClick={() => onToggle(g.key)}
+            // ponytail: dblclick fires after two clicks that cancel out, so solo starts from the original state.
+            onDoubleClick={() => onSolo(g.key)}
             aria-pressed={!isHidden}
-            title={isHidden ? "Afficher" : "Masquer"}
+            title={(isHidden ? "Afficher" : "Masquer") + " · double-clic : afficher seul"}
             className={cn(
               "flex items-center gap-1.5 text-xs transition-colors",
               isHidden ? "text-muted-foreground/40 line-through" : "text-muted-foreground hover:text-foreground"
@@ -86,6 +93,9 @@ function Legend({ groups, hidden, onToggle, onReset }: {
           </button>
         );
       })}
+      <button type="button" onClick={onInvert} className="text-xs text-primary hover:underline">
+        Inverser
+      </button>
       {hidden.size > 0 && (
         <button type="button" onClick={onReset} className="text-xs text-primary hover:underline">
           Tout afficher
@@ -287,6 +297,7 @@ export function StatsPage() {
   const { connections } = useConnectionStore();
   const { types } = useEventTypeStore();
   const { rules } = useRuleStore();
+  const { events: resolvedEvents, resolved } = useResolvedEvents();
   const { bySource, byType, byRule } = useEventStatsByGroup(from, to, granularity);
 
   const orderedRules = rules.filter((r) => r.matchType === "name" || r.matchType === "source");
@@ -335,6 +346,54 @@ export function StatsPage() {
     });
   }
 
+  function soloHidden(key: string) {
+    const alone = sortedRows.every((r) => hidden.has(r.key) === (r.key !== key));
+    setHiddenByTab((prev) => ({
+      ...prev,
+      [tab]: alone ? new Set() : new Set(sortedRows.filter((r) => r.key !== key).map((r) => r.key)),
+    }));
+  }
+
+  function invertHidden() {
+    setHiddenByTab((prev) => ({
+      ...prev,
+      [tab]: new Set(sortedRows.filter((r) => !prev[tab].has(r.key)).map((r) => r.key)),
+    }));
+  }
+
+  const stamp = `${format(from, "yyyy-MM-dd")}_${format(to, "yyyy-MM-dd")}`;
+
+  function exportStats() {
+    downloadCsv(`stats-${tab}-${stamp}.csv`, [
+      ["Nom", "Heures", `Moyenne / période (${granularity})`, "Jours actifs", "Événements horaires", "Événements journée"],
+      ...visibleRows.map((g) => [
+        g.name, +(g.stats.totalMinutes / 60).toFixed(2),
+        +(bucketKeys.length ? g.stats.totalMinutes / 60 / bucketKeys.length : 0).toFixed(2),
+        g.stats.activeDays, g.stats.timedEventCount, g.stats.allDayEventCount,
+      ]),
+    ]);
+  }
+
+  function exportEvents() {
+    const visible = new Set(visibleRows.map((r) => r.key));
+    const names = new Map(sortedRows.map((r) => [r.key, r.name]));
+    const groupOf = (e: (typeof resolvedEvents)[number]) =>
+      tab === "sources" ? e.calendarId : tab === "types" ? resolved.get(e.id)?.type.id : findMatchingRule(e, rules).id;
+    const list = resolvedEvents
+      .filter((e) => overlapsRange(e, from, to) && visible.has(groupOf(e) ?? ""))
+      .sort((a, b) => a.start.localeCompare(b.start));
+    downloadCsv(`evenements-${tab}-${stamp}.csv`, [
+      ["Titre", "Début", "Fin", "Journée entière", "Source", "Type", "Règle", "Lieu"],
+      ...list.map((e) => [
+        e.title, e.start, e.end, e.allDay,
+        getConnectionName(e.calendarId) ?? e.calendarId,
+        resolved.get(e.id)?.type.label ?? "",
+        names.get(findMatchingRule(e, rules).id) ?? "",
+        e.location ?? "",
+      ]),
+    ]);
+  }
+
   function resetHidden() {
     setHiddenByTab((prev) => ({ ...prev, [tab]: new Set() }));
   }
@@ -376,6 +435,13 @@ export function StatsPage() {
             <p className="text-xs text-muted-foreground">
               Du {format(from, "d MMMM", { locale: fr })} au {format(to, "d MMMM", { locale: fr })}.
             </p>
+            <div className="flex flex-wrap items-center gap-2">
+            <button onClick={exportStats} disabled={visibleRows.length === 0} className="flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-40">
+              <Download size={12} /> Stats CSV
+            </button>
+            <button onClick={exportEvents} disabled={visibleRows.length === 0} className="flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-40">
+              <Download size={12} /> Événements CSV
+            </button>
             <div className="flex rounded-xl border border-border overflow-hidden bg-background w-fit">
               {GRANULARITIES.map((g) => (
                 <button
@@ -390,11 +456,12 @@ export function StatsPage() {
                 </button>
               ))}
             </div>
+            </div>
           </div>
 
           <div className="relative space-y-4">
             <div className="rounded-lg bg-muted/50 p-3 space-y-3">
-              <Legend groups={sortedRows} hidden={hidden} onToggle={toggleHidden} onReset={resetHidden} />
+              <Legend groups={sortedRows} hidden={hidden} onToggle={toggleHidden} onSolo={soloHidden} onInvert={invertHidden} onReset={resetHidden} />
               <CombinedChart groups={visibleRows} bucketKeys={bucketKeys} granularity={granularity} />
             </div>
 
