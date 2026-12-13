@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import { format } from "date-fns";
+import { format, formatDistanceToNowStrict } from "date-fns";
 import { fr } from "date-fns/locale";
-import { CloudAlert, CloudCheck, RefreshCw } from "lucide-react";
+import { CloudAlert, CloudCheck, CloudOff, RefreshCw } from "lucide-react";
 import { SimpleTooltip } from "../ui/tooltip";
 import { ActionButton } from "../ui/action-button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
@@ -12,6 +12,7 @@ import {
 import { cacheState, type CacheState } from "../../lib/event-cache";
 import { cn, NATIVE_SELECT, SECTION_LABEL } from "../../lib/utils";
 import { connectionStatusDetail, statusColor } from "../../lib/connection-status";
+import { useOnlineStatus } from "../../lib/use-online-status";
 
 /**
  * Global sync state + entry point to the sync dialog. Mounted in the calendar Header and
@@ -21,8 +22,9 @@ import { connectionStatusDetail, statusColor } from "../../lib/connection-status
  * the sidebar's dots read — never a second source of truth.
  */
 export function SyncIndicator() {
-  const { syncState } = useSourceSync();
+  const { syncState, lastUpdated } = useSourceSync();
   const syncMeta = useConnectionSyncMeta();
+  const isOnline = useOnlineStatus();
 
   // Earliest scheduled retry across every backed-off source, so the tooltip tells the
   // user this isn't stuck — it's waiting out a cooldown (e.g. a 429) automatically.
@@ -30,8 +32,14 @@ export function SyncIndicator() {
     .map((m) => m.nextRetryAt)
     .filter((t): t is number => t !== null && t !== undefined)
     .sort((a, b) => a - b)[0];
-  const label =
-    syncState === "syncing" ? "Synchronisation en cours…"
+
+  // Offline takes priority over syncing/error: a background fetch failing because the
+  // device has no network isn't a connection problem to flag per source — it's expected,
+  // and the existing per-source "error" styling (amber, retry countdown) would otherwise
+  // read as something wrong with a specific calendar rather than with the network.
+  const label = !isOnline
+    ? `Hors ligne${lastUpdated ? ` — dernière synchro il y a ${formatDistanceToNowStrict(lastUpdated, { locale: fr })}` : " — pas encore synchronisé"}`
+    : syncState === "syncing" ? "Synchronisation en cours…"
     : syncState === "error"
       ? `Échec de synchronisation d'au moins une source${nextRetryAt ? ` — nouvelle tentative à ${format(nextRetryAt, "HH:mm")}` : ""}`
       : "Sources synchronisées";
@@ -45,12 +53,13 @@ export function SyncIndicator() {
             aria-label={`${label} — ouvrir la synchronisation`}
             className={cn(
               "inline-flex items-center justify-center rounded-md p-1.5 shrink-0 hover:bg-muted",
-              syncState === "error" ? "text-amber-500" : "text-muted-foreground",
+              isOnline && syncState === "error" ? "text-amber-500" : "text-muted-foreground",
             )}
           >
-            {syncState === "syncing" && <RefreshCw size={15} className="animate-spin" />}
-            {syncState === "error" && <CloudAlert size={15} />}
-            {syncState === "idle" && <CloudCheck size={15} />}
+            {!isOnline && <CloudOff size={15} />}
+            {isOnline && syncState === "syncing" && <RefreshCw size={15} className="animate-spin" />}
+            {isOnline && syncState === "error" && <CloudAlert size={15} />}
+            {isOnline && syncState === "idle" && <CloudCheck size={15} />}
           </button>
         </DialogTrigger>
       </SimpleTooltip>
@@ -80,6 +89,7 @@ function SyncPanel() {
   const syncMeta = useConnectionSyncMeta();
   const { refresh, lastUpdated } = useSourceSync();
   const getCache = useDebugCache();
+  const isOnline = useOnlineStatus();
 
   // Re-reads the (non-reactive) cache ref whenever something that mutates it also touches
   // syncMeta/statusMap/lastUpdated — see useDebugCache()'s doc comment.
@@ -93,10 +103,18 @@ function SyncPanel() {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Synchronisation</DialogTitle>
+        <DialogTitle className="flex items-center gap-2">
+          Synchronisation
+          {!isOnline && (
+            <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium bg-muted text-muted-foreground">
+              <CloudOff size={11} /> Hors ligne
+            </span>
+          )}
+        </DialogTitle>
         <DialogDescription>
-          Les sources se resynchronisent seules en arrière-plan toutes les 5 minutes et au retour sur l&apos;onglet ;
-          une source en échec est réessayée automatiquement.
+          {isOnline
+            ? "Les sources se resynchronisent seules en arrière-plan toutes les 5 minutes et au retour sur l'onglet ; une source en échec est réessayée automatiquement."
+            : "Pas de réseau détecté : ce qui s'affiche vient du dernier cache connu. La synchronisation reprendra d'elle-même au retour en ligne."}
         </DialogDescription>
       </DialogHeader>
 
@@ -152,7 +170,9 @@ function SyncPanel() {
 
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">
-          {lastUpdated ? `Actualisé à ${format(lastUpdated, "HH:mm", { locale: fr })}` : "Pas encore actualisé"}
+          {lastUpdated
+            ? `Actualisé à ${format(lastUpdated, "HH:mm", { locale: fr })} (il y a ${formatDistanceToNowStrict(lastUpdated, { locale: fr })})`
+            : "Pas encore actualisé"}
         </span>
         <ActionButton confirm={false} onAction={refresh} className="gap-1.5">
           <RefreshCw size={14} /> Tout synchroniser
