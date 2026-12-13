@@ -216,13 +216,13 @@ export function DataProviderContext({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  /** Debounced write-through to localStorage — collapses a burst of per-connection publishes
+  /** Debounced write-through to IndexedDB — collapses a burst of per-connection publishes
    *  (see publishMergedEvents) into one disk write shortly after the last one settles. */
   const schedulePersist = useCallback(() => {
     if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
     persistTimerRef.current = setTimeout(() => {
       persistTimerRef.current = null;
-      writePersistedCache(cacheRef.current, computePersistWindow());
+      void writePersistedCache(cacheRef.current, computePersistWindow());
     }, 500);
   }, []);
 
@@ -407,12 +407,10 @@ export function DataProviderContext({ children }: { children: ReactNode }) {
   // and just sit "errored" until the user happens to navigate again, since it never reaches
   // the failure branch that would otherwise schedule the timer.
   useEffect(() => {
-    const persisted = readPersistedCache();
-    if (!persisted) return;
-    cacheRef.current = persisted;
-    // Deferred a microtask out — same reasoning as the loadWindow effect below: avoids
-    // a synchronous setState directly inside the effect body.
-    void Promise.resolve().then(() => {
+    let cancelled = false;
+    void readPersistedCache().then((persisted) => {
+      if (cancelled || !persisted) return;
+      cacheRef.current = persisted;
       setSyncMeta((prev) => {
         const next = { ...prev };
         for (const [connId, entry] of persisted) {
@@ -421,25 +419,39 @@ export function DataProviderContext({ children }: { children: ReactNode }) {
         }
         return next;
       });
-    });
-    for (const [connId, entry] of persisted) {
-      if (entry.nextRetryAt !== null && entry.nextRetryAt > Date.now()) {
-        scheduleRetryTimer(connId, entry.nextRetryAt - Date.now());
+      for (const [connId, entry] of persisted) {
+        if (entry.nextRetryAt !== null && entry.nextRetryAt > Date.now()) {
+          scheduleRetryTimer(connId, entry.nextRetryAt - Date.now());
+        }
       }
-    }
+    });
+    return () => {
+      cancelled = true;
+    };
     // Mount-only — scheduleRetryTimer's identity is stable (empty-dep clearRetryTimer +
     // stable silentStatusChange/handleStatusChange), so omitting it here doesn't miss updates.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Immediate, non-debounced flush on tab close/hide, so the freshest write isn't lost inside
-  // schedulePersist's 500ms debounce window. Not correctness-critical if missed — the next
-  // reload just falls back to a slightly-staler snapshot, which self-heals via the same
-  // staleness-refresh path as any other stale cache entry.
+  // Best-effort flush on tab close/hide, so the freshest write isn't lost inside
+  // schedulePersist's 500ms debounce window. Fires on both "hidden" (still gives the async
+  // IndexedDB write a real chance to finish — unlike pagehide, the page isn't being torn
+  // down yet) and "pagehide" (last resort, may not complete before unload). Not
+  // correctness-critical if missed — the next reload just falls back to a slightly-staler
+  // snapshot, which self-heals via the same staleness-refresh path as any other stale entry.
   useEffect(() => {
-    const flush = () => writePersistedCache(cacheRef.current, computePersistWindow());
+    const flush = () => {
+      void writePersistedCache(cacheRef.current, computePersistWindow());
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
     window.addEventListener("pagehide", flush);
-    return () => window.removeEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, []);
 
   useEffect(() => {
