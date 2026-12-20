@@ -13,9 +13,13 @@ import { createCaldavConnector } from "../connectors/caldav";
 import { addCaldavConnection } from "../config/caldav-accounts";
 import { refreshConnection } from "../aggregation/scheduler";
 import { listServerEvents } from "../events/query";
+import { annotateEvents } from "./annotate";
+import { checkSettings } from "../config/check";
+import { presetEvents } from "../feeds/ics-writer";
+import { APP_GUIDE } from "./guide";
 import { getSettings, isSection, isValidSection, putSection, SECTIONS } from "../config/settings";
 import { ConnectorError, type EventPatch } from "../connectors/types";
-import type { Connection } from "../../types";
+import type { Connection, EventType, Preset, Rule } from "../../types";
 
 const json = (value: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(value) }] });
 const error = (message: string) => ({ content: [{ type: "text" as const, text: message }], isError: true });
@@ -36,6 +40,60 @@ function writableConnector(db: SqliteDb, connectionId: string): { error: string 
 
 export function buildMcpServer(db: SqliteDb): McpServer {
   const server = new McpServer({ name: "web-cal", version: "1.0.0" });
+
+  server.registerTool(
+    "describe_app",
+    {
+      title: "Comprendre l'application",
+      description: "Sémantique à connaître avant de lire ou d'écrire la configuration : règles (première correspondance), presets (true = masqué), dates, écriture. À lire en premier.",
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async () => ({ content: [{ type: "text" as const, text: APP_GUIDE }] }),
+  );
+
+  server.registerTool(
+    "preview_preset",
+    {
+      title: "Prévisualiser un preset",
+      description:
+        "Événements qu'un preset expose réellement sur une plage de dates (mêmes filtres que son flux .ics publié): titre, lieu, dates, type résolu, présence de notes. Sert à vérifier ce qu'un partage montre.",
+      inputSchema: {
+        presetId: z.string().describe("Id d'un preset (voir get_settings)."),
+        from: z.string().describe("Date ISO de début."),
+        to: z.string().describe("Date ISO de fin."),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ presetId, from, to }) => {
+      const start = new Date(from);
+      const end = new Date(to);
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return error("from/to doivent être des dates ISO valides.");
+      const preset = (getConfig(db, "presets") as Preset[]).find((p) => p.id === presetId);
+      if (!preset) return error("Preset inconnu.");
+      const events = presetEvents(db, preset)
+        .filter((e) => new Date(e.end) >= start && new Date(e.start) <= end)
+        .map((e) => ({ id: e.id, title: e.title, start: e.start, end: e.end, allDay: e.allDay, location: e.location, type: e.typeLabel, hasNotes: !!e.notes }));
+      return json({ preset: preset.name, events });
+    },
+  );
+
+  server.registerTool(
+    "check_settings",
+    {
+      title: "Vérifier la cohérence de la configuration",
+      description: "Signale les règles orphelines (connexion ou type disparus), les expressions invalides, les règles jamais atteintes, les références périmées des presets et un type par défaut manquant. Ne modifie rien.",
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async () =>
+      json(
+        checkSettings({
+          connections: getConfig(db, "connections") as Connection[],
+          eventTypes: getConfig(db, "eventTypes") as EventType[],
+          rules: getConfig(db, "rules") as Rule[],
+          presets: getConfig(db, "presets") as Preset[],
+        }),
+      ),
+  );
 
   server.registerTool(
     "get_settings",
@@ -102,7 +160,8 @@ export function buildMcpServer(db: SqliteDb): McpServer {
     "list_events",
     {
       title: "Lister les événements",
-      description: "Événements de toutes les connexions (ou d'une seule) sur une plage de dates.",
+      description:
+        "Événements de toutes les connexions (ou d'une seule) sur une plage de dates, avec le type résolu par les règles (eventTypeId, typeLabel, ruleId), recurring et hidden. Heures en UTC ; fin des événements sur la journée exclusive (voir describe_app).",
       inputSchema: {
         from: z.string().describe("Date ISO de début."),
         to: z.string().describe("Date ISO de fin."),
@@ -114,7 +173,7 @@ export function buildMcpServer(db: SqliteDb): McpServer {
       const start = new Date(from);
       const end = new Date(to);
       if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return error("from/to doivent être des dates ISO valides.");
-      return json(listServerEvents(db, { start, end }, connectionId));
+      return json(annotateEvents(db, listServerEvents(db, { start, end }, connectionId)));
     },
   );
 
@@ -140,7 +199,7 @@ export function buildMcpServer(db: SqliteDb): McpServer {
       for (const conn of Object.values(connections)) {
         conn.events = conn.events.filter((e) => [e.title, e.location, e.notes].some((f) => f?.toLowerCase().includes(needle)));
       }
-      return json(connections);
+      return json(annotateEvents(db, connections));
     },
   );
 
