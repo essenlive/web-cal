@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolveEventType, isEventHidden } from "../../src/server/rules/resolve";
+import { resolveEventType, isEventHidden } from "../../src/lib/rules";
 import type { CalendarEvent, Connection, EventType, Rule } from "../../src/types";
 
 const defaultType: EventType = {

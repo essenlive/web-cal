@@ -9,7 +9,7 @@
 import ICAL from "ical.js";
 import type { SqliteDb } from "../config/db";
 import { getAllSnapshots } from "../aggregation/snapshot-store";
-import { resolveEventType, isEventHidden } from "../rules/resolve";
+import { resolveEventType, isEventHidden } from "../../lib/rules";
 import { getConfig } from "../config/import";
 import type { CalendarEvent, Connection, EventType, Preset, Rule } from "../../types";
 

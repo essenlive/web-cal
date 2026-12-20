@@ -4,6 +4,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 make g+
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+ARG GIT_SHA
+ENV GIT_SHA=$GIT_SHA
 RUN npm run build
 
 FROM node:22-bookworm-slim

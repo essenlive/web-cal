@@ -27,8 +27,15 @@ export default defineConfig([
     files: ['src/server/**/*.ts'],
     rules: {
       'no-restricted-imports': ['error', {
-        patterns: ['@/components/*', '@/store/*', '@/views/*', '@/context/*', '@/hooks/*'],
+        patterns: ['**/components/**', '**/store', '**/store/**', '**/views/**', '**/context/**', '**/hooks/**'],
       }],
+    },
+  },
+  {
+    // The client must not reach into the server (shared logic lives in src/lib).
+    files: ['src/{components,views,store,hooks,context,lib}/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: ['**/server/**'] }],
     },
   },
 ])

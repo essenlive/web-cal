@@ -8,8 +8,7 @@
 
 import type { SqliteDb } from "../config/db";
 import { getConfig } from "../config/import";
-import { findMatchingRule } from "../../lib/rules";
-import { resolveEventType } from "../rules/resolve";
+import { findMatchingRule, resolveEventType } from "../../lib/rules";
 import type { ServerConnectionEvents } from "../events/query";
 import type { CalendarEvent, Connection, EventType, Rule } from "../../types";
 

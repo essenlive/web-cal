@@ -5,7 +5,7 @@ import { useEventTypeStore } from "../../store";
 import {
   resolveEventType as resolveEventTypeShared,
   isEventHidden as isEventHiddenShared,
-} from "../../server/rules/resolve";
+} from "../../lib/rules";
 import { SimpleTooltip } from "../ui/tooltip";
 import type {
   CalendarEvent,

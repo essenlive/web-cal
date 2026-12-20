@@ -1,6 +1,9 @@
 services:
   overcal:
-    build: .
+    build:
+      context: .
+      args:
+        GIT_SHA: ${GIT_SHA:-}  # export GIT_SHA=$(git rev-parse --short HEAD) before `docker compose build`
     restart: unless-stopped
     env_file: .env
     ports:
