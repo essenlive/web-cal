@@ -94,7 +94,7 @@ CalDAV passwords are stored inside the settings/endpoint records encrypted with 
 | `ADMIN_TOKEN` holder | Sets the owner's passphrase, acts on the **owner's** data, creates invitations, deletes accounts | Read another account's data: there is no route for it. |
 | A signed-in account | Only its own database: `authenticate()` returns that database, no route takes an account id for data | Reach another account's settings, snapshots or feed tokens; add CalDAV hosts outside `CALDAV_ALLOWED_HOSTS` (owner excepted). |
 | Feed URL holder | One preset's events as `.ics` | Anything else; revoking = regenerate the token. |
-| Stolen unlocked device | What the browser holds, including the server session token | Be silently permanent: revoke the device in Données › Compte. |
+| Stolen unlocked device | What the browser holds, including the server session token | Be silently permanent: revoke the device in Réglages › Compte. |
 
 Other protections: login is rate-limited per address and per username (5 failures / 10 min, in memory, so a restart resets it); passphrases are stored as salted scrypt hashes; sessions are stored as sha256 and revocable; CalDAV targets are restricted by `CALDAV_ALLOWED_HOSTS` for non-owners so a user cannot make the server probe its internal network.
 

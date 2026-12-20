@@ -17,6 +17,7 @@ import { connectionStatusDetail, statusColor } from "../../lib/connection-status
 import { ConnectionForm } from "./ConnectionForm";
 import { DrawerItemRow, AddItemButton } from "./DrawerItemRow";
 import { PanelHeader } from "./PanelHeader";
+import { CaldavPanel } from "../data/CaldavPanel";
 import { ActionButton } from "../ui/action-button";
 import { SimpleTooltip } from "../ui/tooltip";
 import type { Connection } from "../../types";
@@ -57,7 +58,7 @@ export function ConnectionsPanel({ initialEditId, openCreate }: { initialEditId?
         title="Sources"
         description={
           <>
-            Les sources sont des liens webcal. Pour l&apos;instant, les sources sont en lecture seule. Vous pouvez ajouter vos propres liens ou des liens de calendrier publics (jours fériés...).
+            Les sources sont des liens webcal ou des calendriers CalDAV. Vous pouvez ajouter vos propres liens ou des liens de calendrier publics (jours fériés...).
             <br />
             {lastUpdated ? `Actualisé à ${format(lastUpdated, "HH:mm")}.` : "Chargement…"}
           </>
@@ -96,6 +97,7 @@ export function ConnectionsPanel({ initialEditId, openCreate }: { initialEditId?
           />
         ))}
         <AddItemButton label="Nouvelle source" onClick={() => { setEditingConn(null); setFormOpen(true); }} />
+        <div className="pt-3"><CaldavPanel /></div>
       </div>
     </>
   );

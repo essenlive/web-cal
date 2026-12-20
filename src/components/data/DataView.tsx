@@ -2,38 +2,22 @@
 
 import { useState } from "react";
 import { cn } from "../../lib/utils";
-import { ExportTab } from "./ExportTab";
-import { ImportTab } from "./ImportTab";
-import { ServerTab } from "./ServerTab";
-import { ResetTab } from "./ResetTab";
+import { AccountTab } from "./AccountTab";
+import { AiTab } from "./AiTab";
+import { SettingsTab } from "./SettingsTab";
+import { AdminTab } from "./AdminTab";
 
 const TABS = [
-  {
-    id: "export",
-    label: "Export",
-    description: "Télécharge vos réglages actuels dans un fichier JSON.",
-  },
-  {
-    id: "import",
-    label: "Import",
-    description: "Restaure des réglages depuis un fichier JSON précédemment exporté.",
-  },
-  {
-    id: "server",
-    label: "Compte",
-    description: "Connecte cet appareil à un serveur Overcal (celui de cette page ou un autre) : calendriers agrégés, réglages synchronisés, appareils.",
-  },
-  {
-    id: "reset",
-    label: "Réinitialiser",
-    description: "Efface tous les réglages de cet appareil.",
-  },
+  { id: "account", label: "Compte", description: "Connecte cet appareil au serveur et gère tes appareils connectés." },
+  { id: "ai", label: "IA", description: "Connecte un client IA (Claude…) au serveur MCP d'Overcal." },
+  { id: "settings", label: "Réglages", description: "Exporte, importe ou réinitialise tes réglages." },
+  { id: "admin", label: "Serveur", description: "Gestion du serveur : comptes et invitations (propriétaire)." },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
 
 export function DataView() {
-  const [tab, setTab] = useState<TabId>("export");
+  const [tab, setTab] = useState<TabId>("account");
   const active = TABS.find((t) => t.id === tab)!;
 
   return (
@@ -55,10 +39,10 @@ export function DataView() {
 
       <p className="text-xs text-muted-foreground max-w-3xl">{active.description}</p>
 
-      {tab === "export" && <ExportTab />}
-      {tab === "import" && <ImportTab />}
-      {tab === "server" && <ServerTab />}
-      {tab === "reset" && <ResetTab />}
+      {tab === "account" && <AccountTab />}
+      {tab === "ai" && <AiTab />}
+      {tab === "settings" && <SettingsTab />}
+      {tab === "admin" && <AdminTab />}
     </div>
   );
 }

@@ -22,7 +22,7 @@ import { DELETE as removeAccount } from "../../src/app/api/accounts/[id]/route";
 import { PUT as putSettingsSection } from "../../src/app/api/settings/[section]/route";
 import { GET as feed } from "../../src/app/api/feed/[token]/route";
 import { POST as logout } from "../../src/app/api/auth/logout/route";
-import { GET as sessions } from "../../src/app/api/auth/sessions/route";
+import { GET as sessions, POST as createExtraSession } from "../../src/app/api/auth/sessions/route";
 import { GET as status } from "../../src/app/api/server/status/route";
 import { GET as settings } from "../../src/app/api/settings/route";
 
@@ -65,6 +65,19 @@ describe("passphrase login flow", () => {
 
   it("admin token keeps working next to sessions", async () => {
     expect((await settings(new Request(url, { headers: { authorization: "Bearer admin-secret" } }))).status).toBe(200);
+  });
+});
+
+describe("extra named sessions (AI clients)", () => {
+  it("a signed-in device mints a token that works as a bearer and shows in the device list", async () => {
+    await setup(post({ passphrase: "long enough pass" }, { authorization: "Bearer admin-secret" }));
+    const cookie = cookieOf(await login(post({ passphrase: "long enough pass" })));
+    expect((await createExtraSession(post({ deviceName: "x" }))).status).toBe(401);
+
+    const { token } = (await (await createExtraSession(post({ deviceName: "Client IA" }, { cookie }))).json()) as { token: string };
+    expect((await settings(new Request(url, { headers: { authorization: `Bearer ${token}` } }))).status).toBe(200);
+    const list = (await (await sessions(new Request(url, { headers: { cookie } }))).json()) as { sessions: Array<{ deviceName: string }> };
+    expect(list.sessions.map((x) => x.deviceName)).toContain("Client IA");
   });
 });
 

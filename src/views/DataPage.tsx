@@ -11,7 +11,7 @@ export function DataPage() {
           Calendrier
         </Link>
         <span className="text-border">/</span>
-        <h1 className="text-sm font-bold text-foreground">Mes données</h1>
+        <h1 className="text-sm font-bold text-foreground">Réglages</h1>
       </header>
       <main className="flex-1 overflow-auto">
         <DataView />

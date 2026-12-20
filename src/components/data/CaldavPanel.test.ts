@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingSources } from "./ServerTab";
+import { missingSources } from "./CaldavPanel";
 
 describe("missingSources", () => {
   it("lists server sources absent from the device", () => {

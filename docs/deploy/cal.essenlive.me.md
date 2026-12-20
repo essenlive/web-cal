@@ -21,7 +21,7 @@ cal.essenlive.me {
 
 ## Premier démarrage et comptes
 
-- Dans l'app : Données › **Compte**, saisir l'adresse du serveur, puis `ADMIN_TOKEN` une seule fois pour définir la passphrase du propriétaire. Le jeton n'est jamais conservé dans le navigateur ; l'appareil garde une session révocable (Données › Compte › Appareils connectés).
+- Dans l'app : Réglages › **Compte**, puis `ADMIN_TOKEN` une seule fois pour définir la passphrase du propriétaire. Le jeton n'est jamais conservé dans le navigateur ; l'appareil garde une session révocable (Données › Compte › Appareils connectés).
 - Autres comptes : sur invitation uniquement (pas d'inscription ouverte). Le propriétaire génère un lien d'invitation à usage unique (7 jours) ; chaque compte a ses propres réglages, sources et flux.
 - Un appareil connecté peut en inviter un autre via le lien de synchronisation P2P (case « donner aussi l'accès à mon compte ») : un code à usage unique est échangé, jamais la passphrase.
 - Verrou local (Données › Verrou) : chiffre les réglages du navigateur (AES-GCM). Sans récupération possible.
