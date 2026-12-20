@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { openDb } from "../../src/server/config/db";
 import { buildMcpServer } from "../../src/server/mcp/server";
+import { getConfig } from "../../src/server/config/import";
 import { putSection } from "../../src/server/config/settings";
 import { recordSuccess } from "../../src/server/aggregation/snapshot-store";
 
@@ -73,6 +74,29 @@ describe("MCP server", () => {
     expect(conflict.isError).toBe(true);
     expect(conflict.content[0].text).toContain("Conflit");
     expect(textOf(await getSettings({})).rules).toEqual([{ id: "r1" }]);
+  });
+
+  it("never exposes a source url, and keeps it when the agent writes connections back", async () => {
+    const db = openDb(":memory:");
+    const secret = "https://example.org/private/token123.ics";
+    putSection(db, "connections", 0, [
+      { type: "webcal", id: "c1", name: "Perso", url: secret, color: "#111111" },
+    ]);
+    const server = buildMcpServer(db);
+    const settings = textOf(await toolHandler(server, "get_settings")({}));
+    expect(JSON.stringify(settings)).not.toContain("token123");
+
+    const res = await toolHandler(
+      server,
+      "update_settings",
+    )({
+      section: "connections",
+      baseRev: settings.revs.connections,
+      value: [{ ...settings.connections[0], name: "Renommé" }],
+    });
+    expect(res.isError).toBeUndefined();
+    const after = getConfig(db, "connections") as Array<{ name: string; url: string }>;
+    expect(after[0]).toMatchObject({ name: "Renommé", url: secret });
   });
 
   it("update_settings refuses the ui section and a malformed shape", async () => {

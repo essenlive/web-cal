@@ -25,9 +25,37 @@ const json = (value: unknown) => ({
   content: [{ type: "text" as const, text: JSON.stringify(value) }],
 });
 const error = (message: string) => ({
-  content: [{ type: "text" as const, text: message }],
+  content: [{ type: "text" as const, text: redactUrls(message) }],
   isError: true,
 });
+
+/** Source URLs are secrets (private ICS feeds embed a token): the agent never sees them. */
+const redactUrls = (text: string) =>
+  text.replace(/\b(?:https?|webcal|webcals):\/\/[^\s"'<>)]+/gi, "[url masquée]");
+
+function scrubErrors<T extends Record<string, { lastError: string | null }>>(byConnection: T): T {
+  for (const c of Object.values(byConnection))
+    if (c.lastError) c.lastError = redactUrls(c.lastError);
+  return byConnection;
+}
+
+/** Connections as the agent sees them: no `url`. */
+function maskConnections<T>(connections: T): T {
+  return (
+    Array.isArray(connections)
+      ? connections.map(({ url: _url, ...rest }: { url?: string }) => rest)
+      : connections
+  ) as T;
+}
+
+/** An agent can't read a source URL, so it can't send it back: keep the stored one for known ids. */
+function restoreUrls(db: SqliteDb, value: unknown[]): unknown[] {
+  const known = new Map((getConfig(db, "connections") as Connection[]).map((c) => [c.id, c]));
+  return value.map((c) => {
+    const old = known.get((c as { id?: string })?.id ?? "") as { url?: string } | undefined;
+    return old?.url ? { ...(c as object), url: old.url } : c;
+  });
+}
 
 /** The uid a connection's connector knows an event by (client ids are "<connection>::<uid>"). */
 function uidOf(connectionId: string, id: string): string {
@@ -125,7 +153,10 @@ export function buildMcpServer(db: SqliteDb): McpServer {
         "Connexions, règles, types d'événements (styles), thèmes et presets du compte, avec leur révision.",
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async () => json(getSettings(db)),
+    async () => {
+      const settings = getSettings(db);
+      return json({ ...settings, connections: maskConnections(settings.connections) });
+    },
   );
 
   server.registerTool(
@@ -155,11 +186,18 @@ export function buildMcpServer(db: SqliteDb): McpServer {
     async ({ section, baseRev, value }) => {
       if (!isSection(section) || section === "ui") return error("Section inconnue.");
       if (!isValidSection(section, value)) return error("Forme invalide pour cette section.");
-      const result = putSection(db, section, baseRev, value);
-      if (!result.ok)
+      const result = putSection(
+        db,
+        section,
+        baseRev,
+        section === "connections" ? restoreUrls(db, value as unknown[]) : value,
+      );
+      if (!result.ok) {
+        const current = section === "connections" ? maskConnections(result.value) : result.value;
         return error(
-          `Conflit : la section a changé depuis (revision actuelle ${result.rev}). Valeur actuelle : ${JSON.stringify(result.value)}`,
+          `Conflit : la section a changé depuis (revision actuelle ${result.rev}). Valeur actuelle : ${JSON.stringify(current)}`,
         );
+      }
       return json({ rev: result.rev });
     },
   );
@@ -223,7 +261,9 @@ export function buildMcpServer(db: SqliteDb): McpServer {
       const end = new Date(to);
       if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()))
         return error("from/to doivent être des dates ISO valides.");
-      return json(annotateEvents(db, listServerEvents(db, { start, end }, connectionId)));
+      return json(
+        scrubErrors(annotateEvents(db, listServerEvents(db, { start, end }, connectionId))),
+      );
     },
   );
 
@@ -253,7 +293,7 @@ export function buildMcpServer(db: SqliteDb): McpServer {
           [e.title, e.location, e.notes].some((f) => f?.toLowerCase().includes(needle)),
         );
       }
-      return json(annotateEvents(db, connections));
+      return json(scrubErrors(annotateEvents(db, connections)));
     },
   );
 
