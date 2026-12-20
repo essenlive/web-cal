@@ -57,28 +57,24 @@ export function buildEmptyCalendar(): string {
 }
 
 /**
- * Builds the .ics string for the given preset: every event from every
- * connection it doesn't exclude, filtered through the same rules-based
- * hidden-state resolution the client uses, served strictly from the current
- * SourceSnapshot rows (never triggers a fetch itself — spec FR-009).
+ * Events a preset exposes: every event from every connection it doesn't hide, filtered through the
+ * same rules-based hidden-state resolution the client uses, served strictly from the current
+ * SourceSnapshot rows (never triggers a fetch itself — spec FR-009). Shared by the feed and the MCP
+ * `preview_preset` tool so the preview can't drift from what is actually published.
  */
-export function buildPresetFeed(db: SqliteDb, preset: Preset): string {
+export function presetEvents(db: SqliteDb, preset: Preset): Array<CalendarEvent & { typeId: string; typeLabel: string }> {
   const eventTypes = getConfig(db, "eventTypes") as EventType[];
   const rules = getConfig(db, "rules") as Rule[];
   const connections = getConfig(db, "connections") as Connection[];
 
   const defaultType = eventTypes.find((t) => t.isDefault) ?? eventTypes[0];
-  if (!defaultType) return buildEmptyCalendar();
+  if (!defaultType) return [];
 
   const getType = (id: string) => eventTypes.find((t) => t.id === id);
   const getConnection = (calendarId: string) => connections.find((c) => c.id === calendarId);
 
-  const vcalendar = new ICAL.Component("vcalendar");
-  vcalendar.addPropertyWithValue("prodid", "-//overcal//server feed//FR");
-  vcalendar.addPropertyWithValue("version", "2.0");
-
-  const snapshots = getAllSnapshots(db);
-  for (const snapshot of snapshots) {
+  const exposed: Array<CalendarEvent & { typeId: string; typeLabel: string }> = [];
+  for (const snapshot of getAllSnapshots(db)) {
     // A preset's `connections` map says "hidden" per-id; absent id = not restricted (data-model.md validation rules).
     if (preset.connections[snapshot.connectionId] === true) continue;
 
@@ -86,9 +82,17 @@ export function buildPresetFeed(db: SqliteDb, preset: Preset): string {
       if (isEventHidden(event, getType, getConnection, rules, defaultType)) continue;
       const type = resolveEventType(event, getType, rules, defaultType);
       if (preset.eventTypes[type.id] === true) continue;
-      addEvent(vcalendar, event);
+      exposed.push({ ...event, typeId: type.id, typeLabel: type.label });
     }
   }
+  return exposed;
+}
 
+/** Builds the .ics string for the given preset (an empty-but-valid VCALENDAR when it exposes nothing). */
+export function buildPresetFeed(db: SqliteDb, preset: Preset): string {
+  const vcalendar = new ICAL.Component("vcalendar");
+  vcalendar.addPropertyWithValue("prodid", "-//overcal//server feed//FR");
+  vcalendar.addPropertyWithValue("version", "2.0");
+  for (const event of presetEvents(db, preset)) addEvent(vcalendar, event);
   return vcalendar.toString();
 }
