@@ -157,4 +157,17 @@ describe("MCP server", () => {
       expect(codes).not.toContain("rule-unreachable:r-off"); // disabled rules never fire anyway
     });
   });
+
+  it("list_events flags the same event shared by two calendars (same UID) as duplicateOf the first", async () => {
+    const db = openDb(":memory:");
+    const conn = (id: string) => ({ id, name: id, color: "#111", type: "webcal", url: "x" });
+    putSection(db, "connections", 0, [conn("a"), conn("b")]);
+    const ev = (calendarId: string, uid: string, title: string) => ({ id: `${calendarId}::${uid}`, title, calendarId, eventTypeId: "", start: "2026-12-21T17:00:00.000Z", end: "2026-12-21T18:00:00.000Z", allDay: false });
+    recordSuccess(db, "a", [ev("a", "shared@x", "Réunion"), ev("a", "own-a", "Seul A")] as never, 1);
+    recordSuccess(db, "b", [ev("b", "shared@x", "Réunion"), ev("b", "own-b", "Réunion")] as never, 1); // same title, different UID: not the same entry
+    const out = textOf(await toolHandler(buildMcpServer(db), "list_events")({ from: "2026-12-20", to: "2026-12-28" }));
+    expect(out.a.events[0].duplicateOf).toBeUndefined();
+    expect(out.b.events[0].duplicateOf).toBe("a::shared@x");
+    expect(out.b.events[1].duplicateOf).toBeUndefined();
+  });
 });

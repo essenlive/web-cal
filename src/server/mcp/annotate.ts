@@ -22,6 +22,8 @@ export type AnnotatedEvent = CalendarEvent & {
   recurring: boolean;
   /** Excluded from the calendar views: its connection or its resolved type is hidden. */
   hidden: boolean;
+  /** Id of the same event (same iCal UID) already listed under an earlier connection: the one calendar entry shared by several calendars. Absent on the first occurrence. */
+  duplicateOf?: string;
 };
 export type AnnotatedConnection = Omit<ServerConnectionEvents, "events"> & { hidden: boolean; events: AnnotatedEvent[] };
 
@@ -32,14 +34,20 @@ export function annotateEvents(db: SqliteDb, result: Record<string, ServerConnec
   const defaultType = types.find((t) => t.isDefault) ?? types[0];
   const getType = (id: string) => types.find((t) => t.id === id);
 
+  const firstSeen = new Map<string, string>(); // "<uid>" (id without its connection prefix) -> id of its first occurrence
+
   return Object.fromEntries(
     Object.entries(result).map(([connectionId, conn]) => {
       const hidden = !!connections.find((c) => c.id === connectionId)?.hidden;
       const events = conn.events.map((e): AnnotatedEvent => {
         // ponytail: no type configured at all (fresh account) leaves the ingestion value; nothing to resolve against
         const type = defaultType ? resolveEventType(e, getType, rules, defaultType) : undefined;
+        const uid = e.id.slice(connectionId.length + 2);
+        const first = firstSeen.get(uid);
+        if (!first) firstSeen.set(uid, e.id);
         return {
           ...e,
+          ...(first ? { duplicateOf: first } : {}),
           eventTypeId: type?.id ?? e.eventTypeId,
           typeLabel: type?.label ?? "",
           ruleId: rules.length ? findMatchingRule(e, rules).id : "",
