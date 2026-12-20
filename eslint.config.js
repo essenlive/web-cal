@@ -22,4 +22,13 @@ export default defineConfig([
       '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
     },
   },
+  {
+    // The server must stay independent of the client layers.
+    files: ['src/server/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: ['@/components/*', '@/store/*', '@/views/*', '@/context/*', '@/hooks/*'],
+      }],
+    },
+  },
 ])

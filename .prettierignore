@@ -1,0 +1,7 @@
+.next
+dist
+specs
+.claude
+package-lock.json
+next-env.d.ts
+*.sqlite*

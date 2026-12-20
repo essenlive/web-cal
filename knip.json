@@ -1,0 +1,4 @@
+{
+  "ignore": [".claude/**", "specs/**", "public/sw.js", "scripts/**"],
+  "ignoreDependencies": ["playwright", "tailwindcss-animate", "postcss", "@tailwindcss/postcss"]
+}
