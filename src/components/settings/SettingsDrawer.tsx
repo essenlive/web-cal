@@ -22,17 +22,33 @@ export function SettingsDrawer() {
   const { activeDrawer, closeDrawer } = useUIStore();
 
   return (
-    <Drawer direction="right" open={activeDrawer !== null} onOpenChange={(v) => { if (!v) closeDrawer(); }}>
+    <Drawer
+      direction="right"
+      open={activeDrawer !== null}
+      onOpenChange={(v) => {
+        if (!v) closeDrawer();
+      }}
+    >
       <DrawerContent className="overflow-y-auto overscroll-contain" aria-describedby={undefined}>
-        {activeDrawer?.panel === "connection" && <ConnectionsPanel initialEditId={activeDrawer.editId} openCreate={activeDrawer.create} />}
+        {activeDrawer?.panel === "connection" && (
+          <ConnectionsPanel initialEditId={activeDrawer.editId} openCreate={activeDrawer.create} />
+        )}
 
-        {activeDrawer?.panel === "eventType" && <EventTypesPanel initialEditId={activeDrawer.editId} openCreate={activeDrawer.create} />}
+        {activeDrawer?.panel === "eventType" && (
+          <EventTypesPanel initialEditId={activeDrawer.editId} openCreate={activeDrawer.create} />
+        )}
 
-        {activeDrawer?.panel === "rules" && <RulesPanel initialEditRuleId={activeDrawer.editId} openCreate={activeDrawer.create} />}
+        {activeDrawer?.panel === "rules" && (
+          <RulesPanel initialEditRuleId={activeDrawer.editId} openCreate={activeDrawer.create} />
+        )}
 
-        {activeDrawer?.panel === "theme" && <ThemesPanel initialEditId={activeDrawer.editId} openCreate={activeDrawer.create} />}
+        {activeDrawer?.panel === "theme" && (
+          <ThemesPanel initialEditId={activeDrawer.editId} openCreate={activeDrawer.create} />
+        )}
 
-        {activeDrawer?.panel === "preset" && <PresetsPanel initialEditId={activeDrawer.editId} openCreate={activeDrawer.create} />}
+        {activeDrawer?.panel === "preset" && (
+          <PresetsPanel initialEditId={activeDrawer.editId} openCreate={activeDrawer.create} />
+        )}
 
         {activeDrawer?.panel === "preferences" && <PreferencesPanel />}
 

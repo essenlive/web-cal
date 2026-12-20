@@ -1,6 +1,15 @@
 import {
-  startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
-  format, isSameMonth, isSameDay, addMonths, subMonths, addDays,
+  startOfMonth,
+  endOfMonth,
+  startOfWeek,
+  endOfWeek,
+  eachDayOfInterval,
+  format,
+  isSameMonth,
+  isSameDay,
+  addMonths,
+  subMonths,
+  addDays,
 } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
@@ -26,8 +35,18 @@ import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
 import { TimezoneSelect } from "../settings/TimezoneSelect";
 import { ActionButton } from "../ui/action-button";
-import { useUIStore, useConnectionStore, useEventTypeStore, useRuleStore, useThemeStore } from "../../store";
-import { useConnectionStatusMap, useConnectionSyncMeta, useSourceSync } from "../../context/DataProviderContext";
+import {
+  useUIStore,
+  useConnectionStore,
+  useEventTypeStore,
+  useRuleStore,
+  useThemeStore,
+} from "../../store";
+import {
+  useConnectionStatusMap,
+  useConnectionSyncMeta,
+  useSourceSync,
+} from "../../context/DataProviderContext";
 import { getIconEl } from "../../lib/icons";
 import { connectionStatusDetail, statusColor } from "../../lib/connection-status";
 import { Section } from "./Section";
@@ -35,27 +54,54 @@ import { ItemRow, ItemBadge } from "./ItemRow";
 import { PresetSelector } from "./PresetSelector";
 import { SimpleTooltip } from "../ui/tooltip";
 import { orderThemes } from "../../lib/theme";
-import type { Connection, ConnectionStatus, ConnectionSyncMeta, EventType, Theme } from "../../types";
+import type {
+  Connection,
+  ConnectionStatus,
+  ConnectionSyncMeta,
+  EventType,
+  Theme,
+} from "../../types";
 
 // ── Compact data source row ───────────────────────────────────────────────────
 
-function ConnectionRow({ connection, status, syncMeta, onEdit, onToggleHidden }: {
-  connection: Connection; status: ConnectionStatus; syncMeta?: ConnectionSyncMeta; onEdit: () => void; onToggleHidden: () => void;
+function ConnectionRow({
+  connection,
+  status,
+  syncMeta,
+  onEdit,
+  onToggleHidden,
+}: {
+  connection: Connection;
+  status: ConnectionStatus;
+  syncMeta?: ConnectionSyncMeta;
+  onEdit: () => void;
+  onToggleHidden: () => void;
 }) {
   const hidden = !!connection.hidden;
   return (
     <ItemRow
-      badge={<ItemBadge color={connection.color}>{connection.name.trim().charAt(0).toUpperCase()}</ItemBadge>}
+      badge={
+        <ItemBadge color={connection.color}>
+          {connection.name.trim().charAt(0).toUpperCase()}
+        </ItemBadge>
+      }
       name={connection.name}
       muted={hidden}
       state={
         <SimpleTooltip label={connectionStatusDetail(status, syncMeta)}>
-          <span aria-label={connectionStatusDetail(status, syncMeta)} className={cn("size-1.5 rounded-full shrink-0", statusColor(status))} />
+          <span
+            aria-label={connectionStatusDetail(status, syncMeta)}
+            className={cn("size-1.5 rounded-full shrink-0", statusColor(status))}
+          />
         </SimpleTooltip>
       }
       actions={[
         { icon: <Pencil size={12} />, label: "Modifier", onClick: onEdit },
-        { icon: hidden ? <EyeOff size={12} /> : <Eye size={12} />, label: hidden ? "Afficher" : "Masquer", onClick: onToggleHidden },
+        {
+          icon: hidden ? <EyeOff size={12} /> : <Eye size={12} />,
+          label: hidden ? "Afficher" : "Masquer",
+          onClick: onToggleHidden,
+        },
       ]}
     />
   );
@@ -63,8 +109,14 @@ function ConnectionRow({ connection, status, syncMeta, onEdit, onToggleHidden }:
 
 // ── Compact event type row ────────────────────────────────────────────────────
 
-function TypeRow({ type, onEdit, onToggleHidden }: {
-  type: EventType; onEdit: () => void; onToggleHidden: () => void;
+function TypeRow({
+  type,
+  onEdit,
+  onToggleHidden,
+}: {
+  type: EventType;
+  onEdit: () => void;
+  onToggleHidden: () => void;
 }) {
   const hidden = !!type.hidden;
   return (
@@ -74,7 +126,11 @@ function TypeRow({ type, onEdit, onToggleHidden }: {
       muted={hidden}
       actions={[
         { icon: <Pencil size={12} />, label: "Modifier", onClick: onEdit },
-        { icon: hidden ? <EyeOff size={12} /> : <Eye size={12} />, label: hidden ? "Afficher" : "Masquer", onClick: onToggleHidden },
+        {
+          icon: hidden ? <EyeOff size={12} /> : <Eye size={12} />,
+          label: hidden ? "Afficher" : "Masquer",
+          onClick: onToggleHidden,
+        },
       ]}
     />
   );
@@ -82,35 +138,71 @@ function TypeRow({ type, onEdit, onToggleHidden }: {
 
 // ── Compact theme row ─────────────────────────────────────────────────────────
 
-function ThemeRow({ theme, active, onSelect, onEdit }: {
-  theme: Theme; active: boolean; onSelect: () => void; onEdit?: () => void;
+function ThemeRow({
+  theme,
+  active,
+  onSelect,
+  onEdit,
+}: {
+  theme: Theme;
+  active: boolean;
+  onSelect: () => void;
+  onEdit?: () => void;
 }) {
   return (
     <ItemRow
-      badge={<ItemBadge color={theme.accent}>{theme.mode === "dark" ? <Moon size={10} color="#fff" /> : <Sun size={10} color="#fff" />}</ItemBadge>}
+      badge={
+        <ItemBadge color={theme.accent}>
+          {theme.mode === "dark" ? <Moon size={10} color="#fff" /> : <Sun size={10} color="#fff" />}
+        </ItemBadge>
+      }
       name={theme.name}
       selected={active}
       onSelect={onSelect}
-      actions={onEdit ? [{ icon: <Pencil size={12} />, label: "Modifier", onClick: onEdit }] : undefined}
+      actions={
+        onEdit ? [{ icon: <Pencil size={12} />, label: "Modifier", onClick: onEdit }] : undefined
+      }
     />
   );
 }
 
 // ── Compact preference toggle ─────────────────────────────────────────────────
 
-function PrefToggle({ label, checked, onCheckedChange }: { label: string; checked: boolean; onCheckedChange: (v: boolean) => void }) {
+function PrefToggle({
+  label,
+  checked,
+  onCheckedChange,
+}: {
+  label: string;
+  checked: boolean;
+  onCheckedChange: (v: boolean) => void;
+}) {
   return (
     <label className="flex items-center justify-between gap-2 px-2 py-1 rounded-md text-xs text-foreground hover:bg-muted cursor-pointer">
       <span className="truncate">{label}</span>
-      <Switch checked={checked} onCheckedChange={onCheckedChange} className="scale-75 origin-right" />
+      <Switch
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+        className="scale-75 origin-right"
+      />
     </label>
   );
 }
 
 export function Sidebar() {
   const {
-    currentDate, setCurrentDate, weekStartsOnMonday, toggleWeekStart, use24h, setUse24h, dateFormatEU, setDateFormatEU,
-    sidebarOpen, openDrawer, openNewItemDrawer, timezone,
+    currentDate,
+    setCurrentDate,
+    weekStartsOnMonday,
+    toggleWeekStart,
+    use24h,
+    setUse24h,
+    dateFormatEU,
+    setDateFormatEU,
+    sidebarOpen,
+    openDrawer,
+    openNewItemDrawer,
+    timezone,
   } = useUIStore();
   const [miniDate, setMiniDate] = useState(currentDate);
   const weekStart = weekStartsOnMonday ? 1 : 0;
@@ -126,11 +218,17 @@ export function Sidebar() {
   // Aggregate cached period across every source, for the refresh button's tooltip —
   // earliest cachedRange start to latest cachedRange end. null until at least one
   // connection has completed a fetch.
-  const cachedSpan = Object.values(syncMeta).reduce<{ start: string; end: string } | null>((acc, m) => {
-    if (!m.cachedRange) return acc;
-    if (!acc) return m.cachedRange;
-    return { start: m.cachedRange.start < acc.start ? m.cachedRange.start : acc.start, end: m.cachedRange.end > acc.end ? m.cachedRange.end : acc.end };
-  }, null);
+  const cachedSpan = Object.values(syncMeta).reduce<{ start: string; end: string } | null>(
+    (acc, m) => {
+      if (!m.cachedRange) return acc;
+      if (!acc) return m.cachedRange;
+      return {
+        start: m.cachedRange.start < acc.start ? m.cachedRange.start : acc.start,
+        end: m.cachedRange.end > acc.end ? m.cachedRange.end : acc.end,
+      };
+    },
+    null,
+  );
   const refreshLabel = lastUpdated
     ? `Actualisé à ${format(lastUpdated, "HH:mm", { locale: fr })}${
         cachedSpan
@@ -147,13 +245,13 @@ export function Sidebar() {
   if (!sidebarOpen) return null;
 
   const monthStart = startOfMonth(miniDate);
-  const monthEnd   = endOfMonth(miniDate);
-  const gridStart  = startOfWeek(monthStart, { weekStartsOn: weekStart });
-  const gridEnd    = endOfWeek(monthEnd, { weekStartsOn: weekStart });
-  const days       = eachDayOfInterval({ start: gridStart, end: gridEnd });
-  const today      = zonedNow(timezone);
+  const monthEnd = endOfMonth(miniDate);
+  const gridStart = startOfWeek(monthStart, { weekStartsOn: weekStart });
+  const gridEnd = endOfWeek(monthEnd, { weekStartsOn: weekStart });
+  const days = eachDayOfInterval({ start: gridStart, end: gridEnd });
+  const today = zonedNow(timezone);
   const dayHeaders = Array.from({ length: 7 }, (_, i) =>
-    format(addDays(gridStart, i), "EEEEE", { locale: fr })
+    format(addDays(gridStart, i), "EEEEE", { locale: fr }),
   );
   const themes = orderThemes(customThemes, themeOrder);
 
@@ -244,7 +342,10 @@ export function Sidebar() {
             </span>
             <button
               onClick={() => openDrawer("rules")}
-              className={cn("flex-1 min-w-0 text-left truncate hover:text-foreground", SECTION_LABEL)}
+              className={cn(
+                "flex-1 min-w-0 text-left truncate hover:text-foreground",
+                SECTION_LABEL,
+              )}
             >
               Règles
             </button>
@@ -291,9 +392,7 @@ export function Sidebar() {
               status={statusMap[c.id] ?? "unchecked"}
               syncMeta={syncMeta[c.id]}
               onEdit={() => openDrawer("connection", c.id)}
-              onToggleHidden={() =>
-                updateConnection({ ...c, hidden: !c.hidden })
-              }
+              onToggleHidden={() => updateConnection({ ...c, hidden: !c.hidden })}
             />
           ))}
         </Section>
@@ -342,9 +441,17 @@ export function Sidebar() {
         {/* Preferences — every option lives right here; the label opens the same
           options in the full drawer, with descriptions. */}
         <Section id="preferences" label="Réglages" onOpen={() => openDrawer("preferences")}>
-          <PrefToggle label="Semaine dès lundi" checked={weekStartsOnMonday} onCheckedChange={toggleWeekStart} />
+          <PrefToggle
+            label="Semaine dès lundi"
+            checked={weekStartsOnMonday}
+            onCheckedChange={toggleWeekStart}
+          />
           <PrefToggle label="Format 24h" checked={use24h} onCheckedChange={setUse24h} />
-          <PrefToggle label="Date européenne" checked={dateFormatEU} onCheckedChange={setDateFormatEU} />
+          <PrefToggle
+            label="Date européenne"
+            checked={dateFormatEU}
+            onCheckedChange={setDateFormatEU}
+          />
           <TimezoneSelect compact />
         </Section>
       </div>

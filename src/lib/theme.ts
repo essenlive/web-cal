@@ -31,9 +31,15 @@ export function hexToHsl(hex: string): { h: number; s: number; l: number } {
   const s = d / (1 - Math.abs(2 * l - 1));
   let h: number;
   switch (max) {
-    case r: h = ((g - b) / d) % 6; break;
-    case g: h = (b - r) / d + 2; break;
-    default: h = (r - g) / d + 4; break;
+    case r:
+      h = ((g - b) / d) % 6;
+      break;
+    case g:
+      h = (b - r) / d + 2;
+      break;
+    default:
+      h = (r - g) / d + 4;
+      break;
   }
   h *= 60;
   if (h < 0) h += 360;
@@ -47,7 +53,10 @@ export function hslToHex(h: number, s: number, l: number): string {
   const k = (n: number) => (n + h / 30) % 12;
   const a = sN * Math.min(lN, 1 - lN);
   const f = (n: number) => lN - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-  const toHex = (x: number) => Math.round(255 * x).toString(16).padStart(2, "0");
+  const toHex = (x: number) =>
+    Math.round(255 * x)
+      .toString(16)
+      .padStart(2, "0");
   return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
 }
 
@@ -64,8 +73,22 @@ export function hslToHex(h: number, s: number, l: number): string {
  * dark appearance.
  */
 export const BUILTIN_THEMES: Theme[] = [
-  { id: "light", name: "Clair",  mode: "light", accent: "#3e50f4", fontFamily: "DM Sans", radius: "0.75rem" },
-  { id: "dark",  name: "Sombre", mode: "dark",  accent: "#5666f5", fontFamily: "DM Sans", radius: "0.75rem" },
+  {
+    id: "light",
+    name: "Clair",
+    mode: "light",
+    accent: "#3e50f4",
+    fontFamily: "DM Sans",
+    radius: "0.75rem",
+  },
+  {
+    id: "dark",
+    name: "Sombre",
+    mode: "dark",
+    accent: "#5666f5",
+    fontFamily: "DM Sans",
+    radius: "0.75rem",
+  },
 ];
 
 // ── Lookups ────────────────────────────────────────────────────────────────────
@@ -108,12 +131,38 @@ const INK = "hsl(var(--foreground) / 0.07)";
 
 /** Background textures, drawn in any `ink` color: the theme's (via .bg-pattern, globals.css) or a
  *  display type's own color (via patternStyle). */
-export const THEME_PATTERNS: { value: ThemePattern; label: string; image: (ink: string) => string; size: string }[] = [
-  { value: "none",     label: "Aucun",      image: () => "none", size: "auto" },
-  { value: "dots",     label: "Points",     image: (ink) => `radial-gradient(${ink} 1px, transparent 1.5px)`, size: "14px 14px" },
-  { value: "grid",     label: "Grille",     image: (ink) => `linear-gradient(${ink} 1px, transparent 1px), linear-gradient(90deg, ${ink} 1px, transparent 1px)`, size: "24px 24px" },
-  { value: "diagonal", label: "Diagonales", image: (ink) => `repeating-linear-gradient(45deg, ${ink} 0 1px, transparent 1px 9px)`, size: "auto" },
-  { value: "ruled",    label: "Lignes",     image: (ink) => `linear-gradient(${ink} 1px, transparent 1px)`, size: "100% 22px" },
+export const THEME_PATTERNS: {
+  value: ThemePattern;
+  label: string;
+  image: (ink: string) => string;
+  size: string;
+}[] = [
+  { value: "none", label: "Aucun", image: () => "none", size: "auto" },
+  {
+    value: "dots",
+    label: "Points",
+    image: (ink) => `radial-gradient(${ink} 1px, transparent 1.5px)`,
+    size: "14px 14px",
+  },
+  {
+    value: "grid",
+    label: "Grille",
+    image: (ink) =>
+      `linear-gradient(${ink} 1px, transparent 1px), linear-gradient(90deg, ${ink} 1px, transparent 1px)`,
+    size: "24px 24px",
+  },
+  {
+    value: "diagonal",
+    label: "Diagonales",
+    image: (ink) => `repeating-linear-gradient(45deg, ${ink} 0 1px, transparent 1px 9px)`,
+    size: "auto",
+  },
+  {
+    value: "ruled",
+    label: "Lignes",
+    image: (ink) => `linear-gradient(${ink} 1px, transparent 1px)`,
+    size: "100% 22px",
+  },
 ];
 
 /** A display type's pattern, in its own color at ~35% alpha — on top of the "background" style's tint. */
@@ -122,7 +171,10 @@ export function typePatternStyle(type: { pattern?: ThemePattern; color: string }
 }
 
 /** Inline style drawing `pattern` in `ink` — {} for none/unset, so it can be spread unconditionally. */
-export function patternStyle(pattern: ThemePattern | undefined, ink: string): { backgroundImage?: string; backgroundSize?: string } {
+export function patternStyle(
+  pattern: ThemePattern | undefined,
+  ink: string,
+): { backgroundImage?: string; backgroundSize?: string } {
   const p = THEME_PATTERNS.find((x) => x.value === pattern);
   if (!p || p.value === "none") return {};
   return { backgroundImage: p.image(ink), backgroundSize: p.size };
@@ -131,7 +183,10 @@ export function patternStyle(pattern: ThemePattern | undefined, ink: string): { 
 const DEFAULT_RADIUS = "0.75rem";
 
 /** Per-mode defaults for the base-color pickers, derived from the app's original hand-tuned HSL constants (src/app/globals.css). */
-export const DEFAULT_BASE_COLORS: Record<Theme["mode"], { background: string; card: string; border: string; muted: string }> = {
+export const DEFAULT_BASE_COLORS: Record<
+  Theme["mode"],
+  { background: string; card: string; border: string; muted: string }
+> = {
   light: {
     background: hslToHex(0, 0, 98),
     card: hslToHex(0, 0, 100),
@@ -203,8 +258,16 @@ export function resolveThemeCssVars(theme: Theme): ThemeCssVars {
 
 /** Preset accent swatches offered in ThemeForm, matching the palette used elsewhere (SettingsPage, ConnectionForm). */
 export const THEME_ACCENT_PRESETS = [
-  "#6366f1", "#3b82f6", "#8b5cf6", "#ec4899", "#ef4444",
-  "#f59e0b", "#10b981", "#14b8a6", "#06b6d4", "#64748b",
+  "#6366f1",
+  "#3b82f6",
+  "#8b5cf6",
+  "#ec4899",
+  "#ef4444",
+  "#f59e0b",
+  "#10b981",
+  "#14b8a6",
+  "#06b6d4",
+  "#64748b",
 ];
 
 /** Softer row under the vivid one: same hues, half the saturation. resolveThemeCssVars keeps

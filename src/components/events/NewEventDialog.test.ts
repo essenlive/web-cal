@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { buildNewEventPayload } from "./NewEventDialog";
 
-const base = { title: "  Dentiste ", allDay: false, start: "2026-11-17T10:00", end: "2026-11-17T11:00", day: "2026-11-17", location: " " };
+const base = {
+  title: "  Dentiste ",
+  allDay: false,
+  start: "2026-11-17T10:00",
+  end: "2026-11-17T11:00",
+  day: "2026-11-17",
+  location: " ",
+};
 
 describe("buildNewEventPayload", () => {
   it("sends timed events as ISO instants and trims text", () => {

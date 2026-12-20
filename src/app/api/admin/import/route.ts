@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   if (!isImportableConfig(body)) {
     return NextResponse.json(
       { error: "Request body does not match the expected settings-export shape" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 

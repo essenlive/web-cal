@@ -16,7 +16,13 @@ export function serverCapabilities(enabled: boolean) {
  */
 export async function GET(request: Request) {
   const enabled = Boolean(process.env.ADMIN_TOKEN);
-  if (!enabled) return NextResponse.json({ enabled, passphraseSet: false, authenticated: false, capabilities: serverCapabilities(enabled) });
+  if (!enabled)
+    return NextResponse.json({
+      enabled,
+      passphraseSet: false,
+      authenticated: false,
+      capabilities: serverCapabilities(enabled),
+    });
   const db = getAccountsDb();
   const session = currentSession(request);
   const user = session ? getUser(db, session.userId) : null;
@@ -24,7 +30,7 @@ export async function GET(request: Request) {
     enabled,
     passphraseSet: countUsers(db) > 0,
     authenticated: user !== null,
-    deviceName: user ? session?.deviceName ?? null : null,
+    deviceName: user ? (session?.deviceName ?? null) : null,
     username: user?.username ?? null,
     isOwner: user?.isOwner ?? false,
     capabilities: serverCapabilities(enabled),

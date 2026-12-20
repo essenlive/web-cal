@@ -31,7 +31,9 @@ export function ImportTab() {
   return (
     <div className="space-y-4 max-w-lg">
       <p className="text-sm text-muted-foreground">
-        Importe un fichier de réglages précédemment exporté. Cela remplace entièrement les réglages actuels de cet appareil (sources, types d&rsquo;événements, règles, presets, thèmes, préférences).
+        Importe un fichier de réglages précédemment exporté. Cela remplace entièrement les réglages
+        actuels de cet appareil (sources, types d&rsquo;événements, règles, presets, thèmes,
+        préférences).
       </p>
 
       <input
@@ -58,7 +60,9 @@ export function ImportTab() {
       {pending && (
         <div className="rounded-lg border border-border p-3 space-y-3">
           <p className="text-sm text-foreground">
-            Fichier valide — {pending.connections.length} source(s), {pending.eventTypes.length} type(s) d&rsquo;événement, {pending.rules.length} règle(s), {pending.presets.length} preset(s).
+            Fichier valide — {pending.connections.length} source(s), {pending.eventTypes.length}{" "}
+            type(s) d&rsquo;événement, {pending.rules.length} règle(s), {pending.presets.length}{" "}
+            preset(s).
           </p>
           <ActionButton
             variant="destructive"

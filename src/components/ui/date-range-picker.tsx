@@ -1,14 +1,14 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { format } from "date-fns"
-import { fr } from "react-day-picker/locale"
-import { CalendarIcon } from "lucide-react"
-import type { DateRange } from "react-day-picker"
-import { Button } from "./button"
-import { Calendar } from "./calendar"
-import { Popover, PopoverContent, PopoverTrigger } from "./popover"
-import { cn } from "@/lib/utils"
+import { useState } from "react";
+import { format } from "date-fns";
+import { fr } from "react-day-picker/locale";
+import { CalendarIcon } from "lucide-react";
+import type { DateRange } from "react-day-picker";
+import { Button } from "./button";
+import { Calendar } from "./calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "./popover";
+import { cn } from "@/lib/utils";
 
 /**
  * The one calendar-based date range picker the app uses — the stats page's period picker
@@ -21,7 +21,13 @@ import { cn } from "@/lib/utils"
  * A local `pending` selection tracks the in-progress click, reset from props whenever the
  * popover (re)opens, so the calendar always reflects what's actually committed once closed.
  */
-export function DateRangePicker({ from, to, onChange, placeholder = ["Depuis", "Jusqu'au"], className }: {
+export function DateRangePicker({
+  from,
+  to,
+  onChange,
+  placeholder = ["Depuis", "Jusqu'au"],
+  className,
+}: {
   from: Date | null;
   to: Date | null;
   onChange: (range: { from: Date | null; to: Date | null }) => void;
@@ -29,7 +35,8 @@ export function DateRangePicker({ from, to, onChange, placeholder = ["Depuis", "
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const committed: DateRange | undefined = from || to ? { from: from ?? undefined, to: to ?? undefined } : undefined;
+  const committed: DateRange | undefined =
+    from || to ? { from: from ?? undefined, to: to ?? undefined } : undefined;
   const [pending, setPending] = useState<DateRange | undefined>(committed);
 
   return (

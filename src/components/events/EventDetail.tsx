@@ -2,19 +2,20 @@ import { format } from "date-fns";
 import DOMPurify from "dompurify";
 import { useState } from "react";
 import { MapPin, StickyNote, ListOrdered, Pencil, Plus } from "lucide-react";
-import { useEventTypeStore, useUIStore, useRuleStore, useEventsStore, useConnectionStore } from "../../store";
+import {
+  useEventTypeStore,
+  useUIStore,
+  useRuleStore,
+  useEventsStore,
+  useConnectionStore,
+} from "../../store";
 import { resolveEventType } from "./EventChip";
 import { findMatchingRule, describeMatch } from "../../lib/rules";
 import { getIconEl } from "../../lib/icons";
 import { ItemBadge } from "../sidebar/ItemRow";
 import { EventEditDialog } from "./EventEditDialog";
 import { Button } from "../ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import type { CalendarEvent } from "../../types";
 
 export interface EventDetailProps {
@@ -57,7 +58,10 @@ export function EventDetail({ event, onClose }: EventDetailProps) {
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent animation="fade" className="max-w-md rounded-2xl p-0 gap-0 flex flex-col max-h-[85vh]">
+      <DialogContent
+        animation="fade"
+        className="max-w-md rounded-2xl p-0 gap-0 flex flex-col max-h-[85vh]"
+      >
         <DialogHeader className="px-5 pt-5 pb-3 shrink-0">
           <div className="flex items-start justify-between gap-2 pr-8">
             <DialogTitle className="text-base font-semibold flex items-center gap-2 min-w-0">
@@ -70,8 +74,14 @@ export function EventDetail({ event, onClose }: EventDetailProps) {
               <span className="min-w-0 wrap-anywhere">{event.title}</span>
             </DialogTitle>
             {source && (
-              <span className="flex items-center gap-1.5 text-xs font-medium shrink-0 mt-0.5" style={{ color: source.color }}>
-                <span className="size-1.5 rounded-full shrink-0" style={{ backgroundColor: source.color }} />
+              <span
+                className="flex items-center gap-1.5 text-xs font-medium shrink-0 mt-0.5"
+                style={{ color: source.color }}
+              >
+                <span
+                  className="size-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: source.color }}
+                />
                 <span className="max-w-24 truncate">{source.name}</span>
               </span>
             )}
@@ -113,7 +123,10 @@ export function EventDetail({ event, onClose }: EventDetailProps) {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => { onClose(); openDrawer("rules", matchedRule.id); }}
+                    onClick={() => {
+                      onClose();
+                      openDrawer("rules", matchedRule.id);
+                    }}
                     className="font-medium text-foreground hover:text-primary hover:underline"
                   >
                     {ruleDescription}
@@ -125,7 +138,10 @@ export function EventDetail({ event, onClose }: EventDetailProps) {
               <span>Stylé via :</span>
               <button
                 type="button"
-                onClick={() => { onClose(); openDrawer("eventType", type.id); }}
+                onClick={() => {
+                  onClose();
+                  openDrawer("eventType", type.id);
+                }}
                 className="inline-flex min-w-0 items-center gap-1.5 font-medium text-foreground hover:text-primary"
               >
                 <ItemBadge color={type.color}>{getIconEl(type.icon, 10, "#fff")}</ItemBadge>
@@ -153,7 +169,15 @@ export function EventDetail({ event, onClose }: EventDetailProps) {
           )}
         </div>
       </DialogContent>
-      {editing && <EventEditDialog event={rawEvent} onClose={() => { setEditing(false); onClose(); }} />}
+      {editing && (
+        <EventEditDialog
+          event={rawEvent}
+          onClose={() => {
+            setEditing(false);
+            onClose();
+          }}
+        />
+      )}
     </Dialog>
   );
 }

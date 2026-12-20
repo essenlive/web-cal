@@ -4,7 +4,13 @@ import { getSettings, putSection, resetSettings } from "../../src/server/config/
 import { getTokenByPresetId } from "../../src/server/feeds/tokens";
 import type { Connection } from "../../src/types";
 
-const conn = (id: string, url = "https://e.com/x.ics"): Connection => ({ type: "webcal", id, name: id, url, color: "#111" });
+const conn = (id: string, url = "https://e.com/x.ics"): Connection => ({
+  type: "webcal",
+  id,
+  name: id,
+  url,
+  color: "#111",
+});
 
 describe("versioned settings", () => {
   it("starts at revision 0 and increments on each accepted write", () => {
@@ -26,8 +32,14 @@ describe("versioned settings", () => {
   it("keeps server-only connections and creates feed tokens for presets", () => {
     const db = openDb(":memory:");
     putSection(db, "connections", 0, [conn("a"), conn("radicale", "http://r/perso/")]);
-    putSection(db, "connections", 1, [conn("a"), { ...conn("radicale", ""), serverOnly: true } as Connection, { ...conn("ghost", ""), serverOnly: true } as Connection]);
-    const urls = (getSettings(db).connections as Connection[]).map((c) => (c as { url: string }).url);
+    putSection(db, "connections", 1, [
+      conn("a"),
+      { ...conn("radicale", ""), serverOnly: true } as Connection,
+      { ...conn("ghost", ""), serverOnly: true } as Connection,
+    ]);
+    const urls = (getSettings(db).connections as Connection[]).map(
+      (c) => (c as { url: string }).url,
+    );
     expect(urls).toEqual(["https://e.com/x.ics", "http://r/perso/"]);
     putSection(db, "presets", 0, [{ id: "p1", name: "P", connections: {}, eventTypes: {} }]);
     expect(getTokenByPresetId(db, "p1")).not.toBeNull();
@@ -47,7 +59,14 @@ describe("versioned settings", () => {
     expect(getTokenByPresetId(db, "p")).toBeTruthy();
     resetSettings(db);
     const after = getSettings(db);
-    expect(after.revs).toEqual({ connections: 0, eventTypes: 0, rules: 0, presets: 0, themes: 0, ui: 0 });
+    expect(after.revs).toEqual({
+      connections: 0,
+      eventTypes: 0,
+      rules: 0,
+      presets: 0,
+      themes: 0,
+      ui: 0,
+    });
     expect(after.connections).toEqual([]);
     expect(getTokenByPresetId(db, "p")).toBeFalsy();
     expect(putSection(db, "rules", 0, []).ok).toBe(true);

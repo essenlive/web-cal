@@ -26,10 +26,7 @@ export function CalendarSkeleton() {
       {weeks.map((_, wi) => (
         <div key={wi} className="flex-1 grid grid-cols-7 min-h-0">
           {days.map((_, di) => (
-            <div
-              key={di}
-              className="border-b border-r border-border p-1.5 flex flex-col gap-1"
-            >
+            <div key={di} className="border-b border-r border-border p-1.5 flex flex-col gap-1">
               <div className="size-4 rounded-full bg-muted" />
               {(wi + di) % 3 === 0 && <div className="h-3 w-full rounded bg-muted/70" />}
             </div>

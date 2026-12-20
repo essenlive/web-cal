@@ -17,7 +17,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!systemThemes) return;
     const query = window.matchMedia("(prefers-color-scheme: dark)");
-    const sync = () => useThemeStore.setState({ selectedThemeId: query.matches ? systemThemes.dark : systemThemes.light });
+    const sync = () =>
+      useThemeStore.setState({
+        selectedThemeId: query.matches ? systemThemes.dark : systemThemes.light,
+      });
     sync();
     query.addEventListener("change", sync);
     return () => query.removeEventListener("change", sync);
@@ -55,7 +58,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
       if (!waiting) return;
       toast("Nouvelle version disponible", {
         duration: Infinity,
-        action: { label: "Recharger", onClick: () => waiting.postMessage({ type: "SKIP_WAITING" }) },
+        action: {
+          label: "Recharger",
+          onClick: () => waiting.postMessage({ type: "SKIP_WAITING" }),
+        },
       });
     };
 
@@ -76,7 +82,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
       });
     });
 
-    return () => navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+    return () =>
+      navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
   }, []);
 
   return (

@@ -43,7 +43,10 @@ export const useThemeStore = create<ThemeStore>()(
       addTheme: (t) =>
         set((s) => {
           const id = crypto.randomUUID();
-          return { customThemes: [...s.customThemes, { ...t, id }], themeOrder: [...s.themeOrder, id] };
+          return {
+            customThemes: [...s.customThemes, { ...t, id }],
+            themeOrder: [...s.themeOrder, id],
+          };
         }),
       updateTheme: (t) =>
         set((s) => ({ customThemes: s.customThemes.map((x) => (x.id === t.id ? t : x)) })),
@@ -55,7 +58,10 @@ export const useThemeStore = create<ThemeStore>()(
             customThemes,
             themeOrder: s.themeOrder.filter((x) => x !== id),
             selectedThemeId: s.selectedThemeId === id ? customThemes[0].id : s.selectedThemeId,
-            systemThemes: s.systemThemes && (s.systemThemes.light === id || s.systemThemes.dark === id) ? null : s.systemThemes,
+            systemThemes:
+              s.systemThemes && (s.systemThemes.light === id || s.systemThemes.dark === id)
+                ? null
+                : s.systemThemes,
           };
         }),
       selectTheme: (id) => set({ selectedThemeId: id, systemThemes: null }),
@@ -80,6 +86,6 @@ export const useThemeStore = create<ThemeStore>()(
         themeOrder: s.themeOrder,
         systemThemes: s.systemThemes,
       }),
-    }
-  )
+    },
+  ),
 );

@@ -9,7 +9,13 @@ import { Button } from "../ui/button";
  * into an AI chat with no other context: what app this is, what each field means,
  * and any domain rules needed to reason about it (e.g. rule priority order).
  */
-export function CopySnapshotButton({ context, data }: { context: string; data: Record<string, unknown> }) {
+export function CopySnapshotButton({
+  context,
+  data,
+}: {
+  context: string;
+  data: Record<string, unknown>;
+}) {
   const copy = async () => {
     const snapshot = { context, generatedAt: new Date().toISOString(), ...data };
     try {

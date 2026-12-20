@@ -56,7 +56,7 @@ export const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProp
       title,
       ...props
     },
-    ref
+    ref,
   ) => {
     const [status, setStatus] = React.useState<Status>("idle");
     const [error, setError] = React.useState<unknown>(null);
@@ -85,12 +85,12 @@ export const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProp
         variant={status === "armed" ? "destructive" : variant}
         data-status={status}
         disabled={disabled || status === "pending"}
-        aria-label={status === "armed" ? confirmLabel ?? ariaLabel : ariaLabel}
-        title={status === "armed" ? confirmLabel ?? title : title}
+        aria-label={status === "armed" ? (confirmLabel ?? ariaLabel) : ariaLabel}
+        title={status === "armed" ? (confirmLabel ?? title) : title}
         className={cn(
           status === "success" && "text-green-600 dark:text-green-400",
           status === "error" && "text-destructive",
-          className
+          className,
         )}
         onBlur={(e) => {
           if (status === "armed") setStatus("idle");
@@ -111,11 +111,13 @@ export const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProp
         {status === "pending" && (pendingChildren ?? <RefreshCw className="animate-spin" />)}
         {status === "success" && (successChildren ?? <CheckCircle2 />)}
         {status === "error" &&
-          ((typeof errorChildren === "function" ? errorChildren(error) : errorChildren) ?? <AlertCircle />)}
+          ((typeof errorChildren === "function" ? errorChildren(error) : errorChildren) ?? (
+            <AlertCircle />
+          ))}
         {status === "armed" && (confirmChildren ?? children)}
         {status === "idle" && children}
       </Button>
     );
-  }
+  },
 );
 ActionButton.displayName = "ActionButton";

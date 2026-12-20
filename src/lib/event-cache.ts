@@ -11,7 +11,7 @@ import type { CalendarEvent, Connection } from "../types";
 
 export interface DateRange {
   start: string; // ISO
-  end: string;   // ISO
+  end: string; // ISO
 }
 
 export interface ConnectionCacheEntry {
@@ -45,8 +45,13 @@ export const MAX_BACKOFF_MS = 10 * 60 * 1000;
 
 export function createEmptyCacheEntry(fetchKey: string): ConnectionCacheEntry {
   return {
-    coveredRanges: [], events: [], lastFetchedAt: null, fetchSeq: 0, fetchKey,
-    nextRetryAt: null, backoffMs: BASE_BACKOFF_MS,
+    coveredRanges: [],
+    events: [],
+    lastFetchedAt: null,
+    fetchSeq: 0,
+    fetchKey,
+    nextRetryAt: null,
+    backoffMs: BASE_BACKOFF_MS,
   };
 }
 
@@ -55,7 +60,10 @@ export function createEmptyCacheEntry(fetchKey: string): ConnectionCacheEntry {
  * (429/503) when given, otherwise the entry's own doubling backoff. Returns a new entry —
  * does not mutate `entry`.
  */
-export function applyBackoff(entry: ConnectionCacheEntry, retryAfterMs: number | null): ConnectionCacheEntry {
+export function applyBackoff(
+  entry: ConnectionCacheEntry,
+  retryAfterMs: number | null,
+): ConnectionCacheEntry {
   const delay = retryAfterMs ?? entry.backoffMs;
   return {
     ...entry,
@@ -111,10 +119,12 @@ export function computeGaps(covered: DateRange[], requested: DateRange): DateRan
   const gaps: DateRange[] = [];
   let cursor = reqStart;
   for (const r of merged) {
-    if (r.start > cursor) gaps.push({ start: new Date(cursor).toISOString(), end: new Date(r.start).toISOString() });
+    if (r.start > cursor)
+      gaps.push({ start: new Date(cursor).toISOString(), end: new Date(r.start).toISOString() });
     cursor = Math.max(cursor, r.end);
   }
-  if (cursor < reqEnd) gaps.push({ start: new Date(cursor).toISOString(), end: new Date(reqEnd).toISOString() });
+  if (cursor < reqEnd)
+    gaps.push({ start: new Date(cursor).toISOString(), end: new Date(reqEnd).toISOString() });
   return gaps;
 }
 
@@ -129,7 +139,10 @@ function unionRange(coveredRanges: DateRange[], range: DateRange): DateRange[] {
     if (last && r.start <= last.end) last.end = Math.max(last.end, r.end);
     else merged.push({ ...r });
   }
-  return merged.map((r) => ({ start: new Date(r.start).toISOString(), end: new Date(r.end).toISOString() }));
+  return merged.map((r) => ({
+    start: new Date(r.start).toISOString(),
+    end: new Date(r.end).toISOString(),
+  }));
 }
 
 /** True if `event`'s own window overlaps [start, end). */
@@ -176,7 +189,10 @@ export function isStale(entry: ConnectionCacheEntry, ttlMs: number = STALE_TTL_M
  * disk (see event-cache-persistence.ts), so persisted size stays bounded regardless of how
  * much history a long session has accumulated in the live (unbounded) in-memory cache.
  */
-export function clampEntryToWindow(entry: ConnectionCacheEntry, windowRange: DateRange): ConnectionCacheEntry {
+export function clampEntryToWindow(
+  entry: ConnectionCacheEntry,
+  windowRange: DateRange,
+): ConnectionCacheEntry {
   const start = toMs(windowRange.start);
   const end = toMs(windowRange.end);
   const coveredRanges = entry.coveredRanges
@@ -191,7 +207,11 @@ export function clampEntryToWindow(entry: ConnectionCacheEntry, windowRange: Dat
  *  over coverage: a fully-covered but stale entry is still "stale" (it'll be refreshed). */
 export type CacheState = "empty" | "partial" | "full" | "stale";
 
-export function cacheState(entry: ConnectionCacheEntry | undefined, windowRange: DateRange, ttlMs: number = STALE_TTL_MS): CacheState {
+export function cacheState(
+  entry: ConnectionCacheEntry | undefined,
+  windowRange: DateRange,
+  ttlMs: number = STALE_TTL_MS,
+): CacheState {
   if (!entry || entry.coveredRanges.length === 0) return "empty";
   if (isStale(entry, ttlMs)) return "stale";
   return computeGaps(entry.coveredRanges, windowRange).length === 0 ? "full" : "partial";

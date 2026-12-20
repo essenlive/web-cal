@@ -19,15 +19,16 @@ function generateToken(): string {
 }
 
 export function getTokenByPresetId(db: SqliteDb, presetId: string): FeedToken | null {
-  const row = db.prepare("SELECT preset_id, token, created_at FROM feed_tokens WHERE preset_id = ?").get(presetId) as
-    | { preset_id: string; token: string; created_at: number }
-    | undefined;
+  const row = db
+    .prepare("SELECT preset_id, token, created_at FROM feed_tokens WHERE preset_id = ?")
+    .get(presetId) as { preset_id: string; token: string; created_at: number } | undefined;
   if (!row) return null;
   return { presetId: row.preset_id, token: row.token, createdAt: row.created_at };
 }
 
 export function getPresetIdByToken(db: SqliteDb, token: string): string | null {
-  const row = db.prepare("SELECT preset_id FROM feed_tokens WHERE token = ?").get(token) as { preset_id: string } | undefined;
+  const row = db.prepare("SELECT preset_id FROM feed_tokens WHERE token = ?").get(token) as
+    { preset_id: string } | undefined;
   return row?.preset_id ?? null;
 }
 
@@ -45,14 +46,20 @@ export function ensureToken(db: SqliteDb, presetId: string): FeedToken {
     token = generateToken();
   }
   const createdAt = Date.now();
-  db.prepare("INSERT INTO feed_tokens (preset_id, token, created_at) VALUES (?, ?, ?)").run(presetId, token, createdAt);
+  db.prepare("INSERT INTO feed_tokens (preset_id, token, created_at) VALUES (?, ?, ?)").run(
+    presetId,
+    token,
+    createdAt,
+  );
   return { presetId, token, createdAt };
 }
 
 /** Removes tokens for presets no longer present in the current config (spec FR-008). */
 export function pruneTokens(db: SqliteDb, livePresetIds: string[]): void {
   const live = new Set(livePresetIds);
-  const rows = db.prepare("SELECT preset_id FROM feed_tokens").all() as Array<{ preset_id: string }>;
+  const rows = db.prepare("SELECT preset_id FROM feed_tokens").all() as Array<{
+    preset_id: string;
+  }>;
   for (const row of rows) {
     if (!live.has(row.preset_id)) {
       db.prepare("DELETE FROM feed_tokens WHERE preset_id = ?").run(row.preset_id);

@@ -39,16 +39,57 @@ const types = new Map<string, EventType>([
 const getType = (id: string) => types.get(id);
 
 const connections: Connection[] = [
-  { type: "webcal", id: "conn-visible", name: "Visible", url: "https://example.com/visible.ics", color: "#111111" },
-  { type: "webcal", id: "conn-hidden", name: "Hidden source", url: "https://example.com/hidden.ics", color: "#222222", hidden: true },
+  {
+    type: "webcal",
+    id: "conn-visible",
+    name: "Visible",
+    url: "https://example.com/visible.ics",
+    color: "#111111",
+  },
+  {
+    type: "webcal",
+    id: "conn-hidden",
+    name: "Hidden source",
+    url: "https://example.com/hidden.ics",
+    color: "#222222",
+    hidden: true,
+  },
 ];
 const getConnection = (calendarId: string) => connections.find((c) => c.id === calendarId);
 
 const rules: Rule[] = [
-  { id: "r-work", matchType: "source", matchValue: "conn-visible", displayTypeId: "work", enabled: true, createdAt: 1 },
-  { id: "r-broken", matchType: "name", matchValue: "^Broken$", displayTypeId: "nonexistent-type", enabled: true, createdAt: 2 },
-  { id: "r-hidden-type", matchType: "name", matchValue: "^SecretEvent$", displayTypeId: "hidden-type", enabled: true, createdAt: 3 },
-  { id: "r-all", matchType: "all", matchValue: "", displayTypeId: defaultType.id, enabled: true, createdAt: 0 },
+  {
+    id: "r-work",
+    matchType: "source",
+    matchValue: "conn-visible",
+    displayTypeId: "work",
+    enabled: true,
+    createdAt: 1,
+  },
+  {
+    id: "r-broken",
+    matchType: "name",
+    matchValue: "^Broken$",
+    displayTypeId: "nonexistent-type",
+    enabled: true,
+    createdAt: 2,
+  },
+  {
+    id: "r-hidden-type",
+    matchType: "name",
+    matchValue: "^SecretEvent$",
+    displayTypeId: "hidden-type",
+    enabled: true,
+    createdAt: 3,
+  },
+  {
+    id: "r-all",
+    matchType: "all",
+    matchValue: "",
+    displayTypeId: defaultType.id,
+    enabled: true,
+    createdAt: 0,
+  },
 ];
 
 function makeEvent(overrides: Partial<CalendarEvent>): CalendarEvent {

@@ -53,7 +53,10 @@ export function PanelHeader({ title, onBack, description, action }: PanelHeaderP
 /** An underlined, same-color cross-reference inside a PanelHeader description — jumps to another section's drawer. */
 export function InlineLink({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button onClick={onClick} className="font-semibold text-foreground underline underline-offset-2 hover:text-primary">
+    <button
+      onClick={onClick}
+      className="font-semibold text-foreground underline underline-offset-2 hover:text-primary"
+    >
       {children}
     </button>
   );
@@ -72,7 +75,14 @@ export interface PanelFooterProps {
 }
 
 /** The Supprimer / Annuler / Enregistrer-ou-Créer row shared by every item-edit form. */
-export function PanelFooter({ onDelete, deleteDisabledReason, onCancel, onSave, saveDisabled, saveLabel }: PanelFooterProps) {
+export function PanelFooter({
+  onDelete,
+  deleteDisabledReason,
+  onCancel,
+  onSave,
+  saveDisabled,
+  saveLabel,
+}: PanelFooterProps) {
   return (
     <div className="flex items-center justify-between gap-2 pt-1">
       {onDelete ? (
@@ -82,15 +92,24 @@ export function PanelFooter({ onDelete, deleteDisabledReason, onCancel, onSave, 
           disabled={!!deleteDisabledReason}
           title={deleteDisabledReason}
           confirmLabel="Confirmer la suppression"
-          confirmChildren={<><Trash2 size={13} />Confirmer</>}
+          confirmChildren={
+            <>
+              <Trash2 size={13} />
+              Confirmer
+            </>
+          }
           className="gap-1.5 px-3 py-2 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
         >
           <Trash2 size={13} />
           Supprimer
         </ActionButton>
-      ) : <span />}
+      ) : (
+        <span />
+      )}
       <div className="flex gap-2">
-        <Button type="button" variant="ghost" className="text-muted-foreground" onClick={onCancel}>Annuler</Button>
+        <Button type="button" variant="ghost" className="text-muted-foreground" onClick={onCancel}>
+          Annuler
+        </Button>
         <Button type="button" onClick={onSave} disabled={saveDisabled} className="gap-1.5">
           <Check size={14} />
           {saveLabel}

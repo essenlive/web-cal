@@ -20,8 +20,14 @@ import type { Connection, DemoConnection, WebCalConnection } from "../../types";
 // ── Palette ───────────────────────────────────────────────────────────────────
 
 const PALETTE = [
-  "#6366f1", "#ec4899", "#f59e0b", "#10b981",
-  "#3b82f6", "#ef4444", "#8b5cf6", "#14b8a6",
+  "#6366f1",
+  "#ec4899",
+  "#f59e0b",
+  "#10b981",
+  "#3b82f6",
+  "#ef4444",
+  "#8b5cf6",
+  "#14b8a6",
 ];
 
 /** Pick the first palette colour not already used by an existing connection. */
@@ -39,7 +45,14 @@ function isValidWebCalUrl(url: string): boolean {
 // ── Field helper ──────────────────────────────────────────────────────────────
 
 function Field({
-  label, placeholder, value, onChange, type = "text", error, hint, action,
+  label,
+  placeholder,
+  value,
+  onChange,
+  type = "text",
+  error,
+  hint,
+  action,
 }: {
   label: string;
   placeholder?: string;
@@ -62,12 +75,17 @@ function Field({
           placeholder={placeholder}
           autoComplete={type === "password" ? "current-password" : undefined}
           aria-describedby={error ? `err-${label}` : undefined}
-          className={cn("flex-1 min-w-0 rounded-lg px-2.5 py-2 h-auto text-sm", error && "border-destructive")}
+          className={cn(
+            "flex-1 min-w-0 rounded-lg px-2.5 py-2 h-auto text-sm",
+            error && "border-destructive",
+          )}
         />
         {action}
       </div>
       {error && (
-        <p id={`err-${label}`} className="text-xs text-destructive mt-1">{error}</p>
+        <p id={`err-${label}`} className="text-xs text-destructive mt-1">
+          {error}
+        </p>
       )}
       {hint && !error && <p className="text-xs text-muted-foreground mt-1">{hint}</p>}
     </div>
@@ -87,7 +105,10 @@ function SourceRuleSection({ connectionId }: { connectionId: string }) {
         Applique un type d&apos;affichage à tous les événements de cette source.
       </p>
       {rule && (
-        <DisplayTypeSelect value={rule.displayTypeId} onChange={(id) => updateRule({ ...rule, displayTypeId: id })} />
+        <DisplayTypeSelect
+          value={rule.displayTypeId}
+          onChange={(id) => updateRule({ ...rule, displayTypeId: id })}
+        />
       )}
     </div>
   );
@@ -116,7 +137,14 @@ export interface ConnectionFormProps {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export function ConnectionForm({ onAdd, existingColors, connection, onUpdate, onDelete, onClose }: ConnectionFormProps) {
+export function ConnectionForm({
+  onAdd,
+  existingColors,
+  connection,
+  onUpdate,
+  onDelete,
+  onClose,
+}: ConnectionFormProps) {
   const editing = !!connection;
   // Never changed after mount — new connections are always "webcal"; "demo" is never
   // created here — it only ever comes pre-seeded (see useConnectionStore) and can only
@@ -129,8 +157,8 @@ export function ConnectionForm({ onAdd, existingColors, connection, onUpdate, on
   const { removeRulesForConnection } = useRuleStore();
 
   // Shared fields
-  const [name, setName]       = useState(connection?.name ?? "");
-  const [color, setColor]     = useState(() => connection?.color ?? pickInitialColor(existingColors));
+  const [name, setName] = useState(connection?.name ?? "");
+  const [color, setColor] = useState(() => connection?.color ?? pickInitialColor(existingColors));
 
   // WebCal-specific
   const [wcUrl, setWcUrl] = useState(connection?.type === "webcal" ? connection.url : "");
@@ -145,7 +173,8 @@ export function ConnectionForm({ onAdd, existingColors, connection, onUpdate, on
 
     if (type === "webcal") {
       if (!wcUrl.trim()) errs.wcUrl = "L'URL du calendrier est requise.";
-      else if (!isValidWebCalUrl(wcUrl)) errs.wcUrl = "Doit commencer par https://, http:// ou webcal://";
+      else if (!isValidWebCalUrl(wcUrl))
+        errs.wcUrl = "Doit commencer par https://, http:// ou webcal://";
     }
 
     setErrors(errs);
@@ -156,12 +185,21 @@ export function ConnectionForm({ onAdd, existingColors, connection, onUpdate, on
     if (!validate()) return;
     if (type === "webcal") {
       const conn: Omit<WebCalConnection, "id"> = {
-        type: "webcal", name: name.trim(), url: wcUrl.trim(), color,
+        type: "webcal",
+        name: name.trim(),
+        url: wcUrl.trim(),
+        color,
       };
       if (editing) onUpdate?.({ ...conn, id: connection!.id });
       else onAdd({ ...conn, id: connId });
     } else {
-      const conn: DemoConnection = { type: "demo", id: connection!.id, name: name.trim(), color, hidden: connection!.hidden };
+      const conn: DemoConnection = {
+        type: "demo",
+        id: connection!.id,
+        name: name.trim(),
+        color,
+        hidden: connection!.hidden,
+      };
       onUpdate?.(conn);
     }
     handleClose();
@@ -175,9 +213,7 @@ export function ConnectionForm({ onAdd, existingColors, connection, onUpdate, on
     onClose();
   }
 
-  const canAdd = type === "webcal"
-    ? name.trim() && isValidWebCalUrl(wcUrl)
-    : !!name.trim();
+  const canAdd = type === "webcal" ? name.trim() && isValidWebCalUrl(wcUrl) : !!name.trim();
 
   const title = editing
     ? `Modifier la source ${type === "webcal" ? "WebCal" : "de démonstration"}`
@@ -191,62 +227,75 @@ export function ConnectionForm({ onAdd, existingColors, connection, onUpdate, on
         description="Renseignez les informations de connexion pour ajouter cette source à votre calendrier."
       />
 
-          {/* WebCal form — the only option for new connections */}
-          {type === "webcal" && (
-            <div className="space-y-4 px-4 pb-4">
-              <Field
-                label="Nom *"
-                placeholder="Vacances - Travail"
-                value={name}
-                onChange={setName}
-                error={errors.name}
-              />
-              <Field
-                label="URL du calendrier *"
-                placeholder="https://… ou webcal://…"
-                value={wcUrl}
-                onChange={setWcUrl}
-                error={errors.wcUrl}
-                hint="Lien vers un fichier .ics ou une URL d'abonnement WebCal"
-              />
-              <details className="text-xs text-muted-foreground">
-                <summary className="cursor-pointer select-none hover:text-foreground">Où puis-je trouver ça ?</summary>
-                <ul className="mt-1.5 ml-4 list-disc space-y-1">
-                  <li><strong className="text-foreground">Google Agenda :</strong> Paramètres → [calendrier] → « Adresse secrète au format iCal »</li>
-                  <li><strong className="text-foreground">Apple iCloud :</strong> Application Calendrier → Partager le calendrier → Calendrier public, puis copier le lien</li>
-                  <li><strong className="text-foreground">Microsoft / Outlook :</strong> Paramètres → Calendriers partagés → Publier un calendrier → lien ICS</li>
-                </ul>
-              </details>
-              <ColorPicker value={color} onChange={setColor} colors={PALETTE} />
-              <SourceRuleSection connectionId={connId} />
+      {/* WebCal form — the only option for new connections */}
+      {type === "webcal" && (
+        <div className="space-y-4 px-4 pb-4">
+          <Field
+            label="Nom *"
+            placeholder="Vacances - Travail"
+            value={name}
+            onChange={setName}
+            error={errors.name}
+          />
+          <Field
+            label="URL du calendrier *"
+            placeholder="https://… ou webcal://…"
+            value={wcUrl}
+            onChange={setWcUrl}
+            error={errors.wcUrl}
+            hint="Lien vers un fichier .ics ou une URL d'abonnement WebCal"
+          />
+          <details className="text-xs text-muted-foreground">
+            <summary className="cursor-pointer select-none hover:text-foreground">
+              Où puis-je trouver ça ?
+            </summary>
+            <ul className="mt-1.5 ml-4 list-disc space-y-1">
+              <li>
+                <strong className="text-foreground">Google Agenda :</strong> Paramètres →
+                [calendrier] → « Adresse secrète au format iCal »
+              </li>
+              <li>
+                <strong className="text-foreground">Apple iCloud :</strong> Application Calendrier →
+                Partager le calendrier → Calendrier public, puis copier le lien
+              </li>
+              <li>
+                <strong className="text-foreground">Microsoft / Outlook :</strong> Paramètres →
+                Calendriers partagés → Publier un calendrier → lien ICS
+              </li>
+            </ul>
+          </details>
+          <ColorPicker value={color} onChange={setColor} colors={PALETTE} />
+          <SourceRuleSection connectionId={connId} />
 
-              <PanelFooter
-                onDelete={editing ? onDelete : undefined}
-                onCancel={handleClose}
-                onSave={handleAdd}
-                saveDisabled={!canAdd}
-                saveLabel={editing ? "Enregistrer" : "Ajouter la source"}
-              />
-            </div>
-          )}
+          <PanelFooter
+            onDelete={editing ? onDelete : undefined}
+            onCancel={handleClose}
+            onSave={handleAdd}
+            saveDisabled={!canAdd}
+            saveLabel={editing ? "Enregistrer" : "Ajouter la source"}
+          />
+        </div>
+      )}
 
-          {/* Demo form — only reachable when editing the seeded demo connection */}
-          {editing && type === "demo" && (
-            <div className="space-y-4 px-4 pb-4">
-              <p className="text-xs text-muted-foreground">
-                Calendrier de démonstration généré localement, sans connexion réseau. Supprimez-le une fois vos propres sources ajoutées.
-              </p>
-              <Field
-                label="Nom *"
-                value={name}
-                onChange={setName}
-                error={errors.name}
-              />
-              <ColorPicker value={color} onChange={setColor} colors={PALETTE} />
-              <SourceRuleSection connectionId={connId} />
-              <PanelFooter onDelete={onDelete} onCancel={handleClose} onSave={handleAdd} saveDisabled={!canAdd} saveLabel="Enregistrer" />
-            </div>
-          )}
+      {/* Demo form — only reachable when editing the seeded demo connection */}
+      {editing && type === "demo" && (
+        <div className="space-y-4 px-4 pb-4">
+          <p className="text-xs text-muted-foreground">
+            Calendrier de démonstration généré localement, sans connexion réseau. Supprimez-le une
+            fois vos propres sources ajoutées.
+          </p>
+          <Field label="Nom *" value={name} onChange={setName} error={errors.name} />
+          <ColorPicker value={color} onChange={setColor} colors={PALETTE} />
+          <SourceRuleSection connectionId={connId} />
+          <PanelFooter
+            onDelete={onDelete}
+            onCancel={handleClose}
+            onSave={handleAdd}
+            saveDisabled={!canAdd}
+            saveLabel="Enregistrer"
+          />
+        </div>
+      )}
     </>
   );
 }

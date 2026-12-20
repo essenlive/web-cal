@@ -12,7 +12,21 @@ import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useUIStore } from "../../store";
 import { cn, SECTION_LABEL } from "../../lib/utils";
 
-export function Section({ id, label, onOpen, onAdd, extra, children }: { id: string; label: string; onOpen: () => void; onAdd?: () => void; extra?: ReactNode; children: ReactNode }) {
+export function Section({
+  id,
+  label,
+  onOpen,
+  onAdd,
+  extra,
+  children,
+}: {
+  id: string;
+  label: string;
+  onOpen: () => void;
+  onAdd?: () => void;
+  extra?: ReactNode;
+  children: ReactNode;
+}) {
   const { collapsedSections, toggleSection } = useUIStore();
   const collapsed = !!collapsedSections[id];
 
@@ -34,7 +48,11 @@ export function Section({ id, label, onOpen, onAdd, extra, children }: { id: str
         </button>
         {extra}
         {onAdd && (
-          <button onClick={onAdd} className="text-muted-foreground hover:text-foreground shrink-0" aria-label={`Ajouter : ${label}`}>
+          <button
+            onClick={onAdd}
+            className="text-muted-foreground hover:text-foreground shrink-0"
+            aria-label={`Ajouter : ${label}`}
+          >
             <Plus size={12} />
           </button>
         )}

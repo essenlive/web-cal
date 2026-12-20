@@ -21,7 +21,11 @@ export async function GET(request: Request) {
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
     return NextResponse.json({ error: "Expected ?from=<ISO date>&to=<ISO date>" }, { status: 400 });
   }
-  const connections = listServerEvents(auth.db, { start, end }, params.get("connectionId") ?? undefined);
+  const connections = listServerEvents(
+    auth.db,
+    { start, end },
+    params.get("connectionId") ?? undefined,
+  );
   return NextResponse.json({ connections });
 }
 
@@ -37,25 +41,47 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Request body must be valid JSON" }, { status: 400 });
   }
   const e = body.event;
-  if (typeof body.connectionId !== "string" || !e || typeof e.title !== "string" || typeof e.start !== "string" || typeof e.end !== "string") {
-    return NextResponse.json({ error: "Expected { connectionId, event: { title, start, end, allDay? } }" }, { status: 400 });
+  if (
+    typeof body.connectionId !== "string" ||
+    !e ||
+    typeof e.title !== "string" ||
+    typeof e.start !== "string" ||
+    typeof e.end !== "string"
+  ) {
+    return NextResponse.json(
+      { error: "Expected { connectionId, event: { title, start, end, allDay? } }" },
+      { status: 400 },
+    );
   }
 
   const db = auth.db;
-  const conn = (getConfig(db, "connections") as Connection[]).find((c) => c.id === body.connectionId);
+  const conn = (getConfig(db, "connections") as Connection[]).find(
+    (c) => c.id === body.connectionId,
+  );
   if (!conn) return NextResponse.json({ error: "Unknown connection" }, { status: 404 });
   const connector = connectorFor(db, conn);
-  if (!connector?.createEvent) return NextResponse.json({ error: "This connection is read-only" }, { status: 405 });
+  if (!connector?.createEvent)
+    return NextResponse.json({ error: "This connection is read-only" }, { status: 405 });
 
   try {
     const uid = await connector.createEvent(
-      { title: e.title, start: e.start, end: e.end, allDay: e.allDay === true, location: e.location as string | undefined, notes: e.notes as string | undefined },
+      {
+        title: e.title,
+        start: e.start,
+        end: e.end,
+        allDay: e.allDay === true,
+        location: e.location as string | undefined,
+        notes: e.notes as string | undefined,
+      },
       typeof body.calendarId === "string" ? body.calendarId : undefined,
     );
     await refreshConnection(db, conn);
     return NextResponse.json({ uid }, { status: 201 });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 502 });
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : String(err) },
+      { status: 502 },
+    );
   }
 }
 
@@ -70,12 +96,20 @@ function failure(err: unknown) {
   return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status });
 }
 
-async function writableConnector(db: SqliteDb, connectionId: unknown, op: "updateEvent" | "deleteEvent") {
-  if (typeof connectionId !== "string") return { error: NextResponse.json({ error: "Expected { connectionId, id, ... }" }, { status: 400 }) };
+async function writableConnector(
+  db: SqliteDb,
+  connectionId: unknown,
+  op: "updateEvent" | "deleteEvent",
+) {
+  if (typeof connectionId !== "string")
+    return {
+      error: NextResponse.json({ error: "Expected { connectionId, id, ... }" }, { status: 400 }),
+    };
   const conn = (getConfig(db, "connections") as Connection[]).find((c) => c.id === connectionId);
   if (!conn) return { error: NextResponse.json({ error: "Unknown connection" }, { status: 404 }) };
   const connector = connectorFor(db, conn);
-  if (!connector?.[op]) return { error: NextResponse.json({ error: "This connection is read-only" }, { status: 405 }) };
+  if (!connector?.[op])
+    return { error: NextResponse.json({ error: "This connection is read-only" }, { status: 405 }) };
   return { db, conn, connector };
 }
 
@@ -83,14 +117,26 @@ async function writableConnector(db: SqliteDb, connectionId: unknown, op: "updat
 export async function PATCH(request: Request) {
   const auth = authenticate(request);
   if (!auth.ok) return auth.response;
-  const body = (await request.json().catch(() => null)) as { connectionId?: unknown; id?: unknown; etag?: unknown; patch?: EventPatch } | null;
+  const body = (await request.json().catch(() => null)) as {
+    connectionId?: unknown;
+    id?: unknown;
+    etag?: unknown;
+    patch?: EventPatch;
+  } | null;
   if (!body || typeof body.id !== "string" || !body.patch || typeof body.patch !== "object") {
-    return NextResponse.json({ error: "Expected { connectionId, id, etag?, patch }" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Expected { connectionId, id, etag?, patch }" },
+      { status: 400 },
+    );
   }
   const target = await writableConnector(auth.db, body.connectionId, "updateEvent");
   if ("error" in target) return target.error;
   try {
-    await target.connector.updateEvent!(uidOf(target.conn.id, body.id), body.patch, typeof body.etag === "string" ? body.etag : undefined);
+    await target.connector.updateEvent!(
+      uidOf(target.conn.id, body.id),
+      body.patch,
+      typeof body.etag === "string" ? body.etag : undefined,
+    );
     await refreshConnection(target.db, target.conn);
     return NextResponse.json({ ok: true });
   } catch (err) {
@@ -102,12 +148,20 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const auth = authenticate(request);
   if (!auth.ok) return auth.response;
-  const body = (await request.json().catch(() => null)) as { connectionId?: unknown; id?: unknown; etag?: unknown } | null;
-  if (!body || typeof body.id !== "string") return NextResponse.json({ error: "Expected { connectionId, id, etag? }" }, { status: 400 });
+  const body = (await request.json().catch(() => null)) as {
+    connectionId?: unknown;
+    id?: unknown;
+    etag?: unknown;
+  } | null;
+  if (!body || typeof body.id !== "string")
+    return NextResponse.json({ error: "Expected { connectionId, id, etag? }" }, { status: 400 });
   const target = await writableConnector(auth.db, body.connectionId, "deleteEvent");
   if ("error" in target) return target.error;
   try {
-    await target.connector.deleteEvent!(uidOf(target.conn.id, body.id), typeof body.etag === "string" ? body.etag : undefined);
+    await target.connector.deleteEvent!(
+      uidOf(target.conn.id, body.id),
+      typeof body.etag === "string" ? body.etag : undefined,
+    );
     await refreshConnection(target.db, target.conn);
     return NextResponse.json({ ok: true });
   } catch (err) {

@@ -25,9 +25,15 @@ export type AnnotatedEvent = CalendarEvent & {
   /** Id of the same event (same iCal UID) already listed under an earlier connection: the one calendar entry shared by several calendars. Absent on the first occurrence. */
   duplicateOf?: string;
 };
-export type AnnotatedConnection = Omit<ServerConnectionEvents, "events"> & { hidden: boolean; events: AnnotatedEvent[] };
+export type AnnotatedConnection = Omit<ServerConnectionEvents, "events"> & {
+  hidden: boolean;
+  events: AnnotatedEvent[];
+};
 
-export function annotateEvents(db: SqliteDb, result: Record<string, ServerConnectionEvents>): Record<string, AnnotatedConnection> {
+export function annotateEvents(
+  db: SqliteDb,
+  result: Record<string, ServerConnectionEvents>,
+): Record<string, AnnotatedConnection> {
   const types = getConfig(db, "eventTypes") as EventType[];
   const rules = getConfig(db, "rules") as Rule[];
   const connections = getConfig(db, "connections") as Connection[];

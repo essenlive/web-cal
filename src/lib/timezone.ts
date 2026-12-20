@@ -30,8 +30,12 @@ function formatterFor(timezone: string): Intl.DateTimeFormat {
     f = new Intl.DateTimeFormat("en-US", {
       timeZone: timezone,
       hourCycle: "h23",
-      year: "numeric", month: "2-digit", day: "2-digit",
-      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
     });
     partsCache.set(timezone, f);
   }
@@ -43,7 +47,15 @@ export function toZonedDate(date: Date, timezone: string): Date {
   if (timezone === SYSTEM_TIMEZONE) return date;
   const parts = formatterFor(timezone).formatToParts(date);
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  return new Date(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"), get("second"), date.getMilliseconds());
+  return new Date(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour") % 24,
+    get("minute"),
+    get("second"),
+    date.getMilliseconds(),
+  );
 }
 
 /** "Now", as wall-clock fields in `timezone` — for "today"/current-time-line comparisons. */

@@ -12,7 +12,7 @@ import type { Connection, EventType, Preset } from "../types";
 export function capturePresetState(
   connections: Connection[],
   types: EventType[],
-  themeId: string
+  themeId: string,
 ): Pick<Preset, "connections" | "eventTypes" | "themeId"> {
   return {
     connections: Object.fromEntries(connections.map((c) => [c.id, !!c.hidden])),
@@ -29,7 +29,10 @@ export function capturePresetState(
  * comparing full key-set equality here would make a preset's "active" state
  * go permanently stale the moment any new connection/type is added.
  */
-function presetCoversState(preset: Record<string, boolean>, current: Record<string, boolean>): boolean {
+function presetCoversState(
+  preset: Record<string, boolean>,
+  current: Record<string, boolean>,
+): boolean {
   return Object.entries(preset).every(([id, hidden]) => current[id] === hidden);
 }
 
@@ -38,7 +41,7 @@ export function presetMatchesState(
   preset: Pick<Preset, "connections" | "eventTypes" | "themeId">,
   connections: Connection[],
   types: EventType[],
-  themeId: string
+  themeId: string,
 ): boolean {
   const current = capturePresetState(connections, types, themeId);
   return (

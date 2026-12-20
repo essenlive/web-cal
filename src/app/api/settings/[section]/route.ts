@@ -25,6 +25,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ sect
     return NextResponse.json({ error: "Expected { baseRev: integer, value }" }, { status: 400 });
   }
   const result = putSection(auth.db, section, body.baseRev as number, body.value);
-  if (!result.ok) return NextResponse.json({ rev: result.rev, value: result.value }, { status: 409 });
+  if (!result.ok)
+    return NextResponse.json({ rev: result.rev, value: result.value }, { status: 409 });
   return NextResponse.json({ rev: result.rev });
 }

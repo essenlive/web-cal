@@ -6,12 +6,55 @@ import { storage } from "./storage";
 // ── Event Types Store ─────────────────────────────────────────────────────────
 
 export const DEFAULT_EVENT_TYPES: EventType[] = [
-  { id: "meeting",    label: "Classique",  color: "#3b82f6", icon: "Users",       allDayStyle: "background", timedStyle: "block", isDefault: true },
-  { id: "deadline",   label: "Deadline",   color: "#ef4444", icon: "AlertCircle", allDayStyle: "background", timedStyle: "block" },
-  { id: "workshop",   label: "Workshop",   color: "#8b5cf6", icon: "Layers",      allDayStyle: "background", timedStyle: "block" },
-  { id: "focus-time", label: "Focus time", color: "#10b981", icon: "Brain",       allDayStyle: "avatar-tr",  timedStyle: "block" },
-  { id: "admin",      label: "Admin",      color: "#f59e0b", icon: "FileText",    allDayStyle: "avatar-bl",  timedStyle: "block" },
-  { id: "social",     label: "Social",     color: "#ec4899", icon: "Heart",       allDayStyle: "avatar-br",  timedStyle: "block" },
+  {
+    id: "meeting",
+    label: "Classique",
+    color: "#3b82f6",
+    icon: "Users",
+    allDayStyle: "background",
+    timedStyle: "block",
+    isDefault: true,
+  },
+  {
+    id: "deadline",
+    label: "Deadline",
+    color: "#ef4444",
+    icon: "AlertCircle",
+    allDayStyle: "background",
+    timedStyle: "block",
+  },
+  {
+    id: "workshop",
+    label: "Workshop",
+    color: "#8b5cf6",
+    icon: "Layers",
+    allDayStyle: "background",
+    timedStyle: "block",
+  },
+  {
+    id: "focus-time",
+    label: "Focus time",
+    color: "#10b981",
+    icon: "Brain",
+    allDayStyle: "avatar-tr",
+    timedStyle: "block",
+  },
+  {
+    id: "admin",
+    label: "Admin",
+    color: "#f59e0b",
+    icon: "FileText",
+    allDayStyle: "avatar-bl",
+    timedStyle: "block",
+  },
+  {
+    id: "social",
+    label: "Social",
+    color: "#ec4899",
+    icon: "Heart",
+    allDayStyle: "avatar-br",
+    timedStyle: "block",
+  },
 ];
 
 interface EventTypeStore {
@@ -34,7 +77,8 @@ export const useEventTypeStore = create<EventTypeStore>()(
   persist(
     (set, get) => ({
       types: DEFAULT_EVENT_TYPES,
-      addType: (t) => set((s) => ({ types: [...s.types, { ...t, id: t.id ?? crypto.randomUUID() }] })),
+      addType: (t) =>
+        set((s) => ({ types: [...s.types, { ...t, id: t.id ?? crypto.randomUUID() }] })),
       updateType: (t) => set((s) => ({ types: s.types.map((x) => (x.id === t.id ? t : x)) })),
       removeType: (id) => {
         if (get().getType(id)?.isDefault) return;
@@ -42,7 +86,8 @@ export const useEventTypeStore = create<EventTypeStore>()(
       },
       getType: (id) => get().types.find((t) => t.id === id),
       getDefaultType: () => get().types.find((t) => t.isDefault) ?? get().types[0],
-      setDefaultType: (id) => set((s) => ({ types: s.types.map((t) => ({ ...t, isDefault: t.id === id })) })),
+      setDefaultType: (id) =>
+        set((s) => ({ types: s.types.map((t) => ({ ...t, isDefault: t.id === id })) })),
       reorderType: (id, toIndex) =>
         set((s) => {
           const idx = s.types.findIndex((t) => t.id === id);
@@ -62,6 +107,6 @@ export const useEventTypeStore = create<EventTypeStore>()(
           state.types = state.types.map((t, i) => ({ ...t, isDefault: i === 0 }));
         }
       },
-    }
-  )
+    },
+  ),
 );

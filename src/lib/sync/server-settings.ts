@@ -8,7 +8,14 @@
  * localStorage so an edit made offline is pushed on the next load instead of being overwritten.
  */
 
-import { useConnectionStore, useEventTypeStore, useRuleStore, usePresetStore, useThemeStore, useUIStore } from "../../store";
+import {
+  useConnectionStore,
+  useEventTypeStore,
+  useRuleStore,
+  usePresetStore,
+  useThemeStore,
+  useUIStore,
+} from "../../store";
 import { ServerBackend } from "../backend";
 
 export const SECTIONS = ["connections", "eventTypes", "rules", "presets", "themes", "ui"] as const;
@@ -42,30 +49,55 @@ export function hashOf(value: unknown): string {
 /** The part of each store that travels, same subset as the export bundle (bundle.ts). */
 export function readLocal(section: Section): unknown {
   switch (section) {
-    case "connections": return useConnectionStore.getState().connections;
-    case "eventTypes": return useEventTypeStore.getState().types;
-    case "rules": return useRuleStore.getState().rules;
-    case "presets": return usePresetStore.getState().presets;
+    case "connections":
+      return useConnectionStore.getState().connections;
+    case "eventTypes":
+      return useEventTypeStore.getState().types;
+    case "rules":
+      return useRuleStore.getState().rules;
+    case "presets":
+      return usePresetStore.getState().presets;
     case "themes": {
       const t = useThemeStore.getState();
-      return { customThemes: t.customThemes, selectedThemeId: t.selectedThemeId, themeOrder: t.themeOrder };
+      return {
+        customThemes: t.customThemes,
+        selectedThemeId: t.selectedThemeId,
+        themeOrder: t.themeOrder,
+      };
     }
     case "ui": {
       const u = useUIStore.getState();
       // `view` stays per device (phone vs desktop), as does everything session-local.
-      return { weekStartsOnMonday: u.weekStartsOnMonday, use24h: u.use24h, dateFormatEU: u.dateFormatEU, collapsedSections: u.collapsedSections };
+      return {
+        weekStartsOnMonday: u.weekStartsOnMonday,
+        use24h: u.use24h,
+        dateFormatEU: u.dateFormatEU,
+        collapsedSections: u.collapsedSections,
+      };
     }
   }
 }
 
 function writeLocal(section: Section, value: unknown) {
   switch (section) {
-    case "connections": useConnectionStore.setState({ connections: value as never }); break;
-    case "eventTypes": useEventTypeStore.setState({ types: value as never }); break;
-    case "rules": useRuleStore.setState({ rules: value as never }); break;
-    case "presets": usePresetStore.setState({ presets: value as never }); break;
-    case "themes": useThemeStore.setState(value as never); break;
-    case "ui": useUIStore.setState(value as never); break;
+    case "connections":
+      useConnectionStore.setState({ connections: value as never });
+      break;
+    case "eventTypes":
+      useEventTypeStore.setState({ types: value as never });
+      break;
+    case "rules":
+      useRuleStore.setState({ rules: value as never });
+      break;
+    case "presets":
+      usePresetStore.setState({ presets: value as never });
+      break;
+    case "themes":
+      useThemeStore.setState(value as never);
+      break;
+    case "ui":
+      useUIStore.setState(value as never);
+      break;
   }
 }
 
@@ -84,7 +116,10 @@ function adopt(section: Section, rev: number, value: unknown) {
   writeMeta(meta);
 }
 
-async function putSection(section: Section, backend: ServerBackend): Promise<"ok" | "conflict" | "error"> {
+async function putSection(
+  section: Section,
+  backend: ServerBackend,
+): Promise<"ok" | "conflict" | "error"> {
   const meta = readMeta();
   const value = readLocal(section);
   let result;
@@ -153,7 +188,10 @@ export async function pullSettings(backend: ServerBackend): Promise<Section[] | 
 }
 
 /** Wires store changes to debounced pushes. Returns an unsubscribe function. */
-export function watchLocalChanges(backend: ServerBackend, onOverridden: (sections: Section[]) => void): () => void {
+export function watchLocalChanges(
+  backend: ServerBackend,
+  onOverridden: (sections: Section[]) => void,
+): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const schedule = () => {
     if (applying) return;
@@ -162,9 +200,14 @@ export function watchLocalChanges(backend: ServerBackend, onOverridden: (section
       void pushDirty(backend).then((overridden) => overridden.length && onOverridden(overridden));
     }, 800);
   };
-  const unsubs = [useConnectionStore, useEventTypeStore, useRuleStore, usePresetStore, useThemeStore, useUIStore].map((s) =>
-    (s as { subscribe: (fn: () => void) => () => void }).subscribe(schedule),
-  );
+  const unsubs = [
+    useConnectionStore,
+    useEventTypeStore,
+    useRuleStore,
+    usePresetStore,
+    useThemeStore,
+    useUIStore,
+  ].map((s) => (s as { subscribe: (fn: () => void) => () => void }).subscribe(schedule));
   return () => {
     clearTimeout(timer);
     unsubs.forEach((u) => u());

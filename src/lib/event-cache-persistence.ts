@@ -80,7 +80,8 @@ export async function readPersistedCache(): Promise<Map<string, ConnectionCacheE
   try {
     let raw = await idbGet(CACHE_KEY);
     if (!raw) {
-      const legacy = typeof localStorage !== "undefined" ? localStorage.getItem(LEGACY_LOCALSTORAGE_KEY) : null;
+      const legacy =
+        typeof localStorage !== "undefined" ? localStorage.getItem(LEGACY_LOCALSTORAGE_KEY) : null;
       if (!legacy) return null;
       raw = legacy;
       // Carry the old snapshot over once, then drop it — best-effort, a failed migration
@@ -101,7 +102,10 @@ export async function readPersistedCache(): Promise<Map<string, ConnectionCacheE
 
 /** Clamps every entry to `windowRange` before serializing, so persisted size stays
  *  bounded regardless of how much a long session accumulated in the live cache. */
-export async function writePersistedCache(cache: Map<string, ConnectionCacheEntry>, windowRange: DateRange): Promise<void> {
+export async function writePersistedCache(
+  cache: Map<string, ConnectionCacheEntry>,
+  windowRange: DateRange,
+): Promise<void> {
   if (!indexedDbAvailable()) return;
   try {
     const clamped: Record<string, ConnectionCacheEntry> = {};

@@ -5,7 +5,12 @@ import { THEME_PATTERNS } from "../../lib/theme";
 import type { ThemePattern } from "../../types";
 
 /** Background-pattern tiles, each previewing its own texture in `ink` — shared by the theme and display-type editors. */
-export function PatternPicker({ value, onChange, ink, label = "Motif de fond" }: {
+export function PatternPicker({
+  value,
+  onChange,
+  ink,
+  label = "Motif de fond",
+}: {
   value: ThemePattern;
   onChange: (p: ThemePattern) => void;
   ink: string;
@@ -24,7 +29,7 @@ export function PatternPicker({ value, onChange, ink, label = "Motif de fond" }:
             onClick={() => onChange(p.value)}
             className={cn(
               "flex flex-col items-center gap-1.5 rounded-lg p-1.5 text-[11px]",
-              choiceClass(value === p.value)
+              choiceClass(value === p.value),
             )}
           >
             <span

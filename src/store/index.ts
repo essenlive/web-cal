@@ -20,7 +20,6 @@ export * from "./events";
 export * from "./ui";
 export * from "./themes";
 
-
 /**
  * Every localStorage key the /data page's Reset action clears. Excludes
  * overcal:event-cache: not a setting, just re-fetchable data.
@@ -49,7 +48,13 @@ export const SETTINGS_STORAGE_KEYS = [
 // would otherwise wrongly count as an edit has always already happened by the
 // time we get here, and every subscribe() below only ever sees real mutations.
 if (typeof window !== "undefined") {
-  for (const store of [useConnectionStore, useEventTypeStore, useRuleStore, usePresetStore, useThemeStore]) {
+  for (const store of [
+    useConnectionStore,
+    useEventTypeStore,
+    useRuleStore,
+    usePresetStore,
+    useThemeStore,
+  ]) {
     store.subscribe(bumpSettingsUpdatedAt);
   }
   // useUIStore also holds session-local fields (currentDate, sidebarOpen, activeDrawer,

@@ -29,7 +29,7 @@ function toParsedEvent(
   event: InstanceType<typeof ICAL.Event>,
   uid: string,
   start: InstanceType<typeof ICAL.Time>,
-  end: InstanceType<typeof ICAL.Time>
+  end: InstanceType<typeof ICAL.Time>,
 ): ParsedEvent {
   return {
     uid,
@@ -92,7 +92,9 @@ export function parseICS(text: string, rangeStart: Date, rangeEnd: Date): Parsed
       if (!event.uid || !event.startDate) continue;
 
       if (!event.isRecurring()) {
-        events.push(toParsedEvent(event, event.uid, event.startDate, event.endDate ?? event.startDate));
+        events.push(
+          toParsedEvent(event, event.uid, event.startDate, event.endDate ?? event.startDate),
+        );
         continue;
       }
 
@@ -107,7 +109,12 @@ export function parseICS(text: string, rangeStart: Date, rangeEnd: Date): Parsed
         if (details.item.component.getFirstPropertyValue("status") === "CANCELLED") continue;
         if (details.endDate.compare(rangeStartTime) < 0) continue;
         events.push(
-          toParsedEvent(details.item, `${uid}::${details.recurrenceId.toString()}`, details.startDate, details.endDate)
+          toParsedEvent(
+            details.item,
+            `${uid}::${details.recurrenceId.toString()}`,
+            details.startDate,
+            details.endDate,
+          ),
         );
       }
     } catch (err) {

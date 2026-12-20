@@ -2,9 +2,19 @@ import { memo } from "react";
 import { getIconEl } from "../../lib/icons";
 import { cn, firstGrapheme } from "../../lib/utils";
 import { useEventTypeStore } from "../../store";
-import { resolveEventType as resolveEventTypeShared, isEventHidden as isEventHiddenShared } from "../../server/rules/resolve";
+import {
+  resolveEventType as resolveEventTypeShared,
+  isEventHidden as isEventHiddenShared,
+} from "../../server/rules/resolve";
 import { SimpleTooltip } from "../ui/tooltip";
-import type { CalendarEvent, CalendarView, Connection, DisplayStyle, EventType, Rule } from "../../types";
+import type {
+  CalendarEvent,
+  CalendarView,
+  Connection,
+  DisplayStyle,
+  EventType,
+  Rule,
+} from "../../types";
 
 interface EventChipProps {
   event: CalendarEvent;
@@ -22,9 +32,18 @@ interface EventChipProps {
  * Content shown inside an avatar-* badge circle: the event's first letter when
  * the type opts into `badgeLetter`, otherwise the type's icon (or nothing).
  */
-export function getBadgeContent(type: EventType | undefined, title: string, size: number, color = "#fff") {
+export function getBadgeContent(
+  type: EventType | undefined,
+  title: string,
+  size: number,
+  color = "#fff",
+) {
   if (type?.badgeLetter) {
-    return <span style={{ color, fontSize: size, lineHeight: 1, fontWeight: 600 }}>{firstGrapheme(title).toUpperCase()}</span>;
+    return (
+      <span style={{ color, fontSize: size, lineHeight: 1, fontWeight: 600 }}>
+        {firstGrapheme(title).toUpperCase()}
+      </span>
+    );
   }
   return getIconEl(type?.icon, size, color);
 }
@@ -40,7 +59,12 @@ export function resolveEventType(
   getType: (id: string) => EventType | undefined,
   rules: Rule[],
 ): EventType {
-  return resolveEventTypeShared(event, getType, rules, useEventTypeStore.getState().getDefaultType());
+  return resolveEventTypeShared(
+    event,
+    getType,
+    rules,
+    useEventTypeStore.getState().getDefaultType(),
+  );
 }
 
 /**
@@ -55,26 +79,41 @@ export function isEventHidden(
   getConnection: (calendarId: string) => Connection | undefined,
   rules: Rule[],
 ): boolean {
-  return isEventHiddenShared(event, getType, getConnection, rules, useEventTypeStore.getState().getDefaultType());
+  return isEventHiddenShared(
+    event,
+    getType,
+    getConnection,
+    rules,
+    useEventTypeStore.getState().getDefaultType(),
+  );
 }
 
 /** Timed events use the type's timedStyle. All-day events use the type's allDayStyle. Both are fully configurable. */
 export function resolveStyle(
   type: EventType | undefined,
   _view: CalendarView,
-  allDay: boolean
+  allDay: boolean,
 ): DisplayStyle {
   if (!allDay) return type?.timedStyle ?? "block";
   return type?.allDayStyle ?? "background";
 }
 
-export const EventChip = memo(function EventChip({ event, eventType, onClick, compact = false, view = "month", listMode = false }: EventChipProps) {
+export const EventChip = memo(function EventChip({
+  event,
+  eventType,
+  onClick,
+  compact = false,
+  view = "month",
+  listMode = false,
+}: EventChipProps) {
   const color = eventType?.color ?? "#6366f1";
-  const icon  = eventType?.icon;
+  const icon = eventType?.icon;
   const style = listMode ? "block" : resolveStyle(eventType, view, event.allDay);
 
-  const stopProp = (fn?: (e?: React.MouseEvent) => void) =>
-    (e: React.MouseEvent) => { e.stopPropagation(); fn?.(e); };
+  const stopProp = (fn?: (e?: React.MouseEvent) => void) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    fn?.(e);
+  };
 
   // ── Avatar badge (circular icon or letter) ────────────────────────────────
   if (style === "avatar-tr" || style === "avatar-bl" || style === "avatar-br") {
@@ -93,7 +132,12 @@ export const EventChip = memo(function EventChip({ event, eventType, onClick, co
   }
 
   // ── Whole-cell styles — return null, rendering handled by parent cell ─────
-  if (style === "text" || style === "background" || style === "border-top" || style === "border-bottom") {
+  if (
+    style === "text" ||
+    style === "background" ||
+    style === "border-top" ||
+    style === "border-bottom"
+  ) {
     return null;
   }
 
@@ -104,7 +148,7 @@ export const EventChip = memo(function EventChip({ event, eventType, onClick, co
         onClick={stopProp(onClick)}
         className={cn(
           "w-full cursor-pointer select-none overflow-hidden rounded-md px-2 py-0.5",
-          "text-xs font-medium text-white transition-all hover:brightness-90 active:scale-95"
+          "text-xs font-medium text-white transition-all hover:brightness-90 active:scale-95",
         )}
         style={{ backgroundColor: color }}
       >

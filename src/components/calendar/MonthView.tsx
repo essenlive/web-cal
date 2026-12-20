@@ -1,7 +1,15 @@
 import { useMemo } from "react";
 import {
-  startOfMonth, endOfMonth, startOfWeek, endOfWeek,
-  eachDayOfInterval, isSameDay, isSameMonth, startOfDay, addDays, format,
+  startOfMonth,
+  endOfMonth,
+  startOfWeek,
+  endOfWeek,
+  eachDayOfInterval,
+  isSameDay,
+  isSameMonth,
+  startOfDay,
+  addDays,
+  format,
 } from "date-fns";
 import { zonedNow } from "../../lib/timezone";
 import { useUIStore } from "../../store";
@@ -50,7 +58,8 @@ export function MonthView({ onEventClick }: Props) {
     const gridEndExclusive = addDays(days[days.length - 1], 1);
     const push = (key: string, e: CalendarEvent) => {
       const arr = map.get(key);
-      if (arr) arr.push(e); else map.set(key, [e]);
+      if (arr) arr.push(e);
+      else map.set(key, [e]);
     };
     for (const e of events) {
       if (e.allDay) {

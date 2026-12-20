@@ -31,7 +31,10 @@ export const useConnectionStore = create<ConnectionStore>()(
       connections: [DEMO_CONNECTION],
       addConnection: (conn) =>
         set((s) => ({
-          connections: [...s.connections, { ...conn, id: conn.id ?? crypto.randomUUID() } as Connection],
+          connections: [
+            ...s.connections,
+            { ...conn, id: conn.id ?? crypto.randomUUID() } as Connection,
+          ],
         })),
       removeConnection: (id) => {
         set((s) => ({ connections: s.connections.filter((c) => c.id !== id) }));
@@ -55,8 +58,11 @@ export const useConnectionStore = create<ConnectionStore>()(
       // Drops connections of a type this version no longer supports (e.g. a leftover
       // "caldav" one) — makeProvider() has no case for them.
       onRehydrateStorage: () => (state) => {
-        if (state) state.connections = state.connections.filter((c) => c.type === "webcal" || c.type === "demo");
+        if (state)
+          state.connections = state.connections.filter(
+            (c) => c.type === "webcal" || c.type === "demo",
+          );
       },
-    }
-  )
+    },
+  ),
 );

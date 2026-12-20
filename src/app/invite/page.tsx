@@ -37,7 +37,11 @@ export default function InvitePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code, username, passphrase, deviceName: defaultDeviceName() }),
       });
-      const body = (await res.json().catch(() => null)) as { error?: string; token?: string; username?: string } | null;
+      const body = (await res.json().catch(() => null)) as {
+        error?: string;
+        token?: string;
+        username?: string;
+      } | null;
       if (!res.ok) throw new Error(body?.error ?? `Erreur HTTP ${res.status}`);
       const store = useServerStore.getState();
       store.setSession(true);
@@ -56,7 +60,9 @@ export default function InvitePage() {
       <main className="min-h-screen flex items-center justify-center p-6 text-center">
         <div className="space-y-2">
           <p className="text-destructive">Aucune invitation dans ce lien.</p>
-          <a href="/" className="text-sm underline">Retour au calendrier</a>
+          <a href="/" className="text-sm underline">
+            Retour au calendrier
+          </a>
         </div>
       </main>
     );
@@ -66,13 +72,38 @@ export default function InvitePage() {
     <main className="min-h-screen flex items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-3">
         <h1 className="text-lg font-semibold">Créer ton compte Overcal</h1>
-        <label className="block text-sm font-medium" htmlFor="invite-username">Identifiant</label>
-        <Input id="invite-username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
-        <label className="block text-sm font-medium" htmlFor="invite-passphrase">Passphrase (10 caractères minimum)</label>
-        <Input id="invite-passphrase" type="password" autoComplete="new-password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
-        <Input aria-label="Confirmer la passphrase" type="password" autoComplete="new-password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} placeholder="Confirmer la passphrase" />
+        <label className="block text-sm font-medium" htmlFor="invite-username">
+          Identifiant
+        </label>
+        <Input
+          id="invite-username"
+          autoComplete="username"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+        />
+        <label className="block text-sm font-medium" htmlFor="invite-passphrase">
+          Passphrase (10 caractères minimum)
+        </label>
+        <Input
+          id="invite-passphrase"
+          type="password"
+          autoComplete="new-password"
+          value={passphrase}
+          onChange={(e) => setPassphrase(e.target.value)}
+        />
+        <Input
+          aria-label="Confirmer la passphrase"
+          type="password"
+          autoComplete="new-password"
+          value={confirmation}
+          onChange={(e) => setConfirmation(e.target.value)}
+          placeholder="Confirmer la passphrase"
+        />
         {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button onClick={() => void submit()} disabled={busy || username.trim().length < 2 || passphrase.length < 10}>
+        <Button
+          onClick={() => void submit()}
+          disabled={busy || username.trim().length < 2 || passphrase.length < 10}
+        >
           {busy && <Loader2 className="animate-spin" />} Créer le compte
         </Button>
       </div>

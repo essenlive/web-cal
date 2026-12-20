@@ -16,7 +16,11 @@ export interface DragProps {
  * the row closest to the pointer's Y position is the drop target; releasing
  * calls `reorder(id, toIndex)` if it moved.
  */
-export function useDragReorder<T>(items: T[], getId: (item: T) => string, reorder: (id: string, toIndex: number) => void) {
+export function useDragReorder<T>(
+  items: T[],
+  getId: (item: T) => string,
+  reorder: (id: string, toIndex: number) => void,
+) {
   const rows = useRef(new Map<number, HTMLElement>());
   const drag = useRef<{ from: number } | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
@@ -27,7 +31,10 @@ export function useDragReorder<T>(items: T[], getId: (item: T) => string, reorde
     rows.current.forEach((el, index) => {
       const rect = el.getBoundingClientRect();
       const dist = Math.abs(clientY - (rect.top + rect.height / 2));
-      if (dist < bestDist) { bestDist = dist; best = index; }
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = index;
+      }
     });
     return best;
   }
@@ -50,7 +57,10 @@ export function useDragReorder<T>(items: T[], getId: (item: T) => string, reorde
 
   function getDragProps(index: number): DragProps {
     return {
-      ref: (el: HTMLElement | null) => { if (el) rows.current.set(index, el); else rows.current.delete(index); },
+      ref: (el: HTMLElement | null) => {
+        if (el) rows.current.set(index, el);
+        else rows.current.delete(index);
+      },
       dragging: drag.current?.from === index,
       over: overIndex === index && drag.current?.from !== index,
       onHandlePointerDown: (e: React.PointerEvent) => {

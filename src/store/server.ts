@@ -44,12 +44,16 @@ export const useServerStore = create<ServerStore>()(
         void _token;
         return rest as unknown as ServerStore;
       },
-    }
-  )
+    },
+  ),
 );
 
 /** What every call to the server needs: where it is, and the bearer to present (if any). */
 export function serverConnection() {
   const { serverUrl, sessionToken, session } = useServerStore.getState();
-  return { base: serverUrl, token: sessionToken, linked: Boolean(sessionToken) || (serverUrl === "" && session) };
+  return {
+    base: serverUrl,
+    token: sessionToken,
+    linked: Boolean(sessionToken) || (serverUrl === "" && session),
+  };
 }

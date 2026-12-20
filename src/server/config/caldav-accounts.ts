@@ -7,7 +7,10 @@ import type { Connection } from "../../types";
 
 /** Hosts non-owner accounts may point a CalDAV connection at (comma-separated, e.g. "radicale,cal.example.fr"). Empty = owner only. */
 export function allowedCaldavHosts(): string[] {
-  return (process.env.CALDAV_ALLOWED_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+  return (process.env.CALDAV_ALLOWED_HOSTS ?? "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
 }
 
 /**
@@ -29,16 +32,47 @@ export function mayUseCaldavUrl(isOwner: boolean, url: string): boolean {
  */
 export function addCaldavConnection(
   db: SqliteDb,
-  input: { name: string; color: string; url: string; username: string; password: string; calendar?: string },
+  input: {
+    name: string;
+    color: string;
+    url: string;
+    username: string;
+    password: string;
+    calendar?: string;
+  },
 ): Connection {
   const id = `caldav-${randomUUID().slice(0, 8)}`;
-  const connection = { type: "webcal", id, name: input.name, color: input.color, url: "", serverOnly: true } as Connection;
-  const endpoint: CaldavEndpoint = { connectionId: id, kind: "caldav", url: input.url, username: input.username, password: encryptSecret(input.password), calendar: input.calendar };
+  const connection = {
+    type: "webcal",
+    id,
+    name: input.name,
+    color: input.color,
+    url: "",
+    serverOnly: true,
+  } as Connection;
+  const endpoint: CaldavEndpoint = {
+    connectionId: id,
+    kind: "caldav",
+    url: input.url,
+    username: input.username,
+    password: encryptSecret(input.password),
+    calendar: input.calendar,
+  };
   db.transaction(() => {
-    const upsert = db.prepare("INSERT INTO config (key, json) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET json = excluded.json");
-    const bump = db.prepare("INSERT INTO config_rev (key, rev) VALUES (?, 1) ON CONFLICT(key) DO UPDATE SET rev = rev + 1");
-    upsert.run("connections", JSON.stringify([...(getConfig(db, "connections") as Connection[]), connection]));
-    upsert.run("endpoints", JSON.stringify([...(getConfig(db, "endpoints") as CaldavEndpoint[]), endpoint]));
+    const upsert = db.prepare(
+      "INSERT INTO config (key, json) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET json = excluded.json",
+    );
+    const bump = db.prepare(
+      "INSERT INTO config_rev (key, rev) VALUES (?, 1) ON CONFLICT(key) DO UPDATE SET rev = rev + 1",
+    );
+    upsert.run(
+      "connections",
+      JSON.stringify([...(getConfig(db, "connections") as Connection[]), connection]),
+    );
+    upsert.run(
+      "endpoints",
+      JSON.stringify([...(getConfig(db, "endpoints") as CaldavEndpoint[]), endpoint]),
+    );
     bump.run("connections");
   })();
   return connection;

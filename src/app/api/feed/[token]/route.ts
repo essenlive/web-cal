@@ -14,9 +14,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   for (const user of users.length ? users : [{ id: "owner", isOwner: true }]) {
     const db = userDb(user);
     const presetId = getPresetIdByToken(db, token);
-    const preset = presetId ? (getConfig(db, "presets") as Preset[]).find((p) => p.id === presetId) : undefined;
+    const preset = presetId
+      ? (getConfig(db, "presets") as Preset[]).find((p) => p.id === presetId)
+      : undefined;
     if (preset) {
-      return new Response(buildPresetFeed(db, preset), { status: 200, headers: { "Content-Type": "text/calendar; charset=utf-8" } });
+      return new Response(buildPresetFeed(db, preset), {
+        status: 200,
+        headers: { "Content-Type": "text/calendar; charset=utf-8" },
+      });
     }
   }
   return new Response("Not found", { status: 404 });

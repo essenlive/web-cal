@@ -9,11 +9,17 @@ export function cn(...inputs: ClassValue[]) {
 
 /** Border + colors of one option in a pick-one group (mode, radius, pattern, display style, icon…). */
 export function choiceClass(selected: boolean): string {
-  return cn("border transition-all", selected ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted text-muted-foreground");
+  return cn(
+    "border transition-all",
+    selected
+      ? "border-primary bg-primary/10 text-primary"
+      : "border-border hover:bg-muted text-muted-foreground",
+  );
 }
 
 /** Small uppercase heading for a group of controls (sidebar sections, drawer/dialog sub-sections). */
-export const SECTION_LABEL = "text-[10px] font-semibold uppercase tracking-wide text-muted-foreground";
+export const SECTION_LABEL =
+  "text-[10px] font-semibold uppercase tracking-wide text-muted-foreground";
 
 /** Native <select> styling, shared by every compact dropdown (filters, cache period, theme pickers). */
 export const NATIVE_SELECT = "rounded-md border border-border bg-background px-2 py-1.5 text-xs";
@@ -41,9 +47,9 @@ export function firstGrapheme(text: string): string {
 /** Steps `date` by one unit of `view` (agenda steps by month, like the header's prev/next buttons). */
 export function stepDate(view: CalendarView, date: Date, dir: 1 | -1): Date {
   const fns: Record<CalendarView, (d: Date, n: number) => Date> = {
-    month:  (d, n) => (n > 0 ? addMonths(d, 1) : subMonths(d, 1)),
-    week:   (d, n) => (n > 0 ? addWeeks(d, 1) : subWeeks(d, 1)),
-    day:    (d, n) => (n > 0 ? addDays(d, 1) : subDays(d, 1)),
+    month: (d, n) => (n > 0 ? addMonths(d, 1) : subMonths(d, 1)),
+    week: (d, n) => (n > 0 ? addWeeks(d, 1) : subWeeks(d, 1)),
+    day: (d, n) => (n > 0 ? addDays(d, 1) : subDays(d, 1)),
     agenda: (d, n) => (n > 0 ? addMonths(d, 1) : subMonths(d, 1)),
   };
   return fns[view](date, dir);

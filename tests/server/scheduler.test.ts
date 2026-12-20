@@ -6,16 +6,46 @@ import { getSnapshot } from "../../src/server/aggregation/snapshot-store";
 import type { Connector } from "../../src/server/connectors/types";
 import type { Connection, EventType } from "../../src/types";
 
-const t: EventType = { id: "d", label: "D", color: "#000", icon: "x", allDayStyle: "background", timedStyle: "block", isDefault: true };
-const c = (id: string): Connection => ({ type: "webcal", id, name: id, url: "https://e.com/x.ics", color: "#111" });
-const evt = (id: string) => ({ id, title: id, start: "2026-11-15T10:00:00Z", end: "2026-11-15T11:00:00Z", allDay: false });
-const fake = (fn: (id: string) => ReturnType<Connector["getEvents"]>) =>
-  (_db: unknown, conn: Connection): Connector => ({ listCalendars: async () => [], getEvents: () => fn(conn.id) });
+const t: EventType = {
+  id: "d",
+  label: "D",
+  color: "#000",
+  icon: "x",
+  allDayStyle: "background",
+  timedStyle: "block",
+  isDefault: true,
+};
+const c = (id: string): Connection => ({
+  type: "webcal",
+  id,
+  name: id,
+  url: "https://e.com/x.ics",
+  color: "#111",
+});
+const evt = (id: string) => ({
+  id,
+  title: id,
+  start: "2026-11-15T10:00:00Z",
+  end: "2026-11-15T11:00:00Z",
+  allDay: false,
+});
+const fake =
+  (fn: (id: string) => ReturnType<Connector["getEvents"]>) =>
+  (_db: unknown, conn: Connection): Connector => ({
+    listCalendars: async () => [],
+    getEvents: () => fn(conn.id),
+  });
 
 describe("scheduler", () => {
   it("one failing source does not block others and keeps last-good data", async () => {
     const db = openDb(":memory:");
-    importConfig(db, { v: 1, connections: [c("a"), c("b")], eventTypes: [t], rules: [], presets: [] });
+    importConfig(db, {
+      v: 1,
+      connections: [c("a"), c("b")],
+      eventTypes: [t],
+      rules: [],
+      presets: [],
+    });
     await runAggregationCycle(db, { connectorFor: fake(async () => [evt("e1")]) });
     expect(getSnapshot(db, "b")?.events).toHaveLength(1);
 

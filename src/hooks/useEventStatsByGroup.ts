@@ -2,7 +2,12 @@ import { useMemo } from "react";
 import { useRuleStore } from "../store";
 import { useResolvedEvents } from "./useResolvedEvents";
 import { findMatchingRule } from "../lib/rules";
-import { aggregateRangeStats, overlapsRange, type BucketGranularity, type RangeStats } from "../lib/eventStats";
+import {
+  aggregateRangeStats,
+  overlapsRange,
+  type BucketGranularity,
+  type RangeStats,
+} from "../lib/eventStats";
 import type { CalendarEvent } from "../types";
 
 export interface EventStatsByGroup {
@@ -29,7 +34,11 @@ function pushInto<K>(map: Map<K, CalendarEvent[]>, key: K, event: CalendarEvent)
  * Callers are responsible for calling useSourceSync().loadRange(from, to) so the range is
  * actually cached before reading this (see StatsPage).
  */
-export function useEventStatsByGroup(from: Date, to: Date, granularity: BucketGranularity): EventStatsByGroup {
+export function useEventStatsByGroup(
+  from: Date,
+  to: Date,
+  granularity: BucketGranularity,
+): EventStatsByGroup {
   const { events, resolved } = useResolvedEvents();
   const { rules } = useRuleStore();
 
@@ -49,6 +58,10 @@ export function useEventStatsByGroup(from: Date, to: Date, granularity: BucketGr
     const toStats = (m: Map<string, CalendarEvent[]>) =>
       new Map([...m].map(([k, v]) => [k, aggregateRangeStats(v, granularity, from, to)] as const));
 
-    return { bySource: toStats(bySourceEvents), byType: toStats(byTypeEvents), byRule: toStats(byRuleEvents) };
+    return {
+      bySource: toStats(bySourceEvents),
+      byType: toStats(byTypeEvents),
+      byRule: toStats(byRuleEvents),
+    };
   }, [events, resolved, rules, from, to, granularity]);
 }

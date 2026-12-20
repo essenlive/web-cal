@@ -8,7 +8,14 @@
  */
 
 import type { CalendarView, Connection, EventType, Preset, Rule, Theme } from "../../types";
-import { useConnectionStore, useEventTypeStore, useRuleStore, usePresetStore, useThemeStore, useUIStore } from "../../store";
+import {
+  useConnectionStore,
+  useEventTypeStore,
+  useRuleStore,
+  usePresetStore,
+  useThemeStore,
+  useUIStore,
+} from "../../store";
 import { getSettingsUpdatedAt, setSettingsUpdatedAt } from "./clock";
 
 export const BUNDLE_VERSION = 1;

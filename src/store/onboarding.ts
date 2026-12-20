@@ -17,6 +17,6 @@ export const useOnboardingStore = create<OnboardingStore>()(
       dismissed: false,
       setDismissed: (dismissed) => set({ dismissed }),
     }),
-    { name: "overcal:onboarding", storage }
-  )
+    { name: "overcal:onboarding", storage },
+  ),
 );

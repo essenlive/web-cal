@@ -6,7 +6,8 @@ import { storage } from "./storage";
 // ── UI Store ──────────────────────────────────────────────────────────────────
 
 /** Which settings drawer panel is currently open, if any. See specs/007-settings-side-drawer. */
-export type DrawerPanel = "connection" | "eventType" | "rules" | "preset" | "theme" | "preferences" | "shortcuts" | "help";
+export type DrawerPanel =
+  "connection" | "eventType" | "rules" | "preset" | "theme" | "preferences" | "shortcuts" | "help";
 
 export interface ActiveDrawer {
   panel: DrawerPanel;
@@ -71,7 +72,10 @@ export const useUIStore = create<UIStore>()(
       openDrawer: (panel, editId) => set({ activeDrawer: { panel, editId } }),
       openNewItemDrawer: (panel) => set({ activeDrawer: { panel, create: true } }),
       closeDrawer: () => set({ activeDrawer: null }),
-      toggleSection: (id) => set((s) => ({ collapsedSections: { ...s.collapsedSections, [id]: !s.collapsedSections[id] } })),
+      toggleSection: (id) =>
+        set((s) => ({
+          collapsedSections: { ...s.collapsedSections, [id]: !s.collapsedSections[id] },
+        })),
       setCacheMonths: (cacheMonths) => set({ cacheMonths }),
     }),
     {
@@ -86,6 +90,6 @@ export const useUIStore = create<UIStore>()(
         collapsedSections: s.collapsedSections,
         cacheMonths: s.cacheMonths,
       }),
-    }
-  )
+    },
+  ),
 );

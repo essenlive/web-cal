@@ -2,11 +2,22 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ServerProvider } from "./server-provider";
 import type { CalendarEvent } from "../types";
 
-const event = (id: string): CalendarEvent => ({ id, title: id, calendarId: "c", eventTypeId: "meeting", start: "2026-11-17T10:00:00Z", end: "2026-11-17T11:00:00Z", allDay: false });
+const event = (id: string): CalendarEvent => ({
+  id,
+  title: id,
+  calendarId: "c",
+  eventTypeId: "meeting",
+  start: "2026-11-17T10:00:00Z",
+  end: "2026-11-17T11:00:00Z",
+  allDay: false,
+});
 const range: [Date, Date] = [new Date("2026-11-01"), new Date("2026-12-01")];
 
 function mockFetch(status: number, body: unknown = {}) {
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify(body), { status })),
+  );
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -23,7 +34,9 @@ describe("ServerProvider", () => {
 
   it.each([404, 503])("surfaces HTTP %i as an HttpError", async (status) => {
     mockFetch(status);
-    await expect(new ServerProvider("c", "tok").getEvents(...range)).rejects.toMatchObject({ status });
+    await expect(new ServerProvider("c", "tok").getEvents(...range)).rejects.toMatchObject({
+      status,
+    });
   });
 
   it("returns nothing when the server has not aggregated the connection yet", async () => {
@@ -33,6 +46,8 @@ describe("ServerProvider", () => {
 
   it("surfaces a rejected token", async () => {
     mockFetch(401);
-    await expect(new ServerProvider("c", "bad").getEvents(...range)).rejects.toMatchObject({ status: 401 });
+    await expect(new ServerProvider("c", "bad").getEvents(...range)).rejects.toMatchObject({
+      status: 401,
+    });
   });
 });

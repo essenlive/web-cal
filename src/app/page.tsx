@@ -20,7 +20,10 @@ import { SessionSync } from "../components/data/SessionSync";
  * a blank screen for the whole time CalendarPage's own (much larger) chunk is
  * still downloading.
  */
-const ServerGate = dynamic(() => import("../components/data/ServerGate").then((m) => m.ServerGate), { ssr: false });
+const ServerGate = dynamic(
+  () => import("../components/data/ServerGate").then((m) => m.ServerGate),
+  { ssr: false },
+);
 
 const CalendarPage = dynamic(() => import("../views/CalendarPage").then((m) => m.CalendarPage), {
   ssr: false,

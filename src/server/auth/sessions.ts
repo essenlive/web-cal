@@ -21,18 +21,41 @@ interface SessionRow {
   last_used_at: number;
 }
 
-const toSession = (r: SessionRow): DeviceSession => ({ id: r.id, userId: r.user_id, deviceName: r.device_name, createdAt: r.created_at, lastUsedAt: r.last_used_at });
+const toSession = (r: SessionRow): DeviceSession => ({
+  id: r.id,
+  userId: r.user_id,
+  deviceName: r.device_name,
+  createdAt: r.created_at,
+  lastUsedAt: r.last_used_at,
+});
 
 /** Sessions never expire: they last until revoked. Only a hash of the token is stored. */
-export function createSession(db: AccountsDb, userId: string, deviceName: string, now = Date.now()): { token: string; session: DeviceSession } {
+export function createSession(
+  db: AccountsDb,
+  userId: string,
+  deviceName: string,
+  now = Date.now(),
+): { token: string; session: DeviceSession } {
   const token = randomBytes(32).toString("base64url");
-  const session: DeviceSession = { id: randomUUID(), userId, deviceName: deviceName.trim().slice(0, 60) || "Appareil", createdAt: now, lastUsedAt: now };
-  db.prepare("INSERT INTO sessions (id, user_id, token_hash, device_name, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?)").run(session.id, userId, sha256(token), session.deviceName, now, now);
+  const session: DeviceSession = {
+    id: randomUUID(),
+    userId,
+    deviceName: deviceName.trim().slice(0, 60) || "Appareil",
+    createdAt: now,
+    lastUsedAt: now,
+  };
+  db.prepare(
+    "INSERT INTO sessions (id, user_id, token_hash, device_name, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?)",
+  ).run(session.id, userId, sha256(token), session.deviceName, now, now);
   return { token, session };
 }
 
 export function findSession(db: AccountsDb, token: string, now = Date.now()): DeviceSession | null {
-  const row = db.prepare("SELECT id, user_id, device_name, created_at, last_used_at FROM sessions WHERE token_hash = ?").get(sha256(token)) as SessionRow | undefined;
+  const row = db
+    .prepare(
+      "SELECT id, user_id, device_name, created_at, last_used_at FROM sessions WHERE token_hash = ?",
+    )
+    .get(sha256(token)) as SessionRow | undefined;
   if (!row) return null;
   // Touch at most once a minute so a burst of requests doesn't write on each one.
   const stale = now - row.last_used_at > 60_000;
@@ -41,10 +64,18 @@ export function findSession(db: AccountsDb, token: string, now = Date.now()): De
 }
 
 export function listSessions(db: AccountsDb, userId: string): DeviceSession[] {
-  return (db.prepare("SELECT id, user_id, device_name, created_at, last_used_at FROM sessions WHERE user_id = ? ORDER BY created_at").all(userId) as SessionRow[]).map(toSession);
+  return (
+    db
+      .prepare(
+        "SELECT id, user_id, device_name, created_at, last_used_at FROM sessions WHERE user_id = ? ORDER BY created_at",
+      )
+      .all(userId) as SessionRow[]
+  ).map(toSession);
 }
 
 /** Revokes one of `userId`'s sessions; another account's session id is simply unknown. */
 export function revokeSession(db: AccountsDb, id: string, userId: string): boolean {
-  return db.prepare("DELETE FROM sessions WHERE id = ? AND user_id = ?").run(id, userId).changes > 0;
+  return (
+    db.prepare("DELETE FROM sessions WHERE id = ? AND user_id = ?").run(id, userId).changes > 0
+  );
 }

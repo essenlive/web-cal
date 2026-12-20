@@ -3,7 +3,13 @@ import { cn } from "../../lib/utils";
 
 /** A settings card: title + description on the left, its control on the right, and optional
  *  extra content underneath (e.g. the theme pickers once "Suivre le système" is on). */
-export function SettingRow({ title, description, control, children, className }: {
+export function SettingRow({
+  title,
+  description,
+  control,
+  children,
+  className,
+}: {
   title: string;
   description: ReactNode;
   control: ReactNode;

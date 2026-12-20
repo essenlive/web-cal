@@ -2,7 +2,10 @@
  * Auth headers for calls to the Overcal server. A paired device relies on its httpOnly
  * session cookie (sent automatically, same origin); the admin token is only added when set.
  */
-export function serverHeaders(token: string, extra: Record<string, string> = {}): Record<string, string> {
+export function serverHeaders(
+  token: string,
+  extra: Record<string, string> = {},
+): Record<string, string> {
   return token ? { ...extra, Authorization: `Bearer ${token}` } : extra;
 }
 
@@ -19,7 +22,12 @@ export interface Capabilities {
 }
 
 /** Client-only: no server, so nothing that needs one. */
-export const NO_CAPABILITIES: Capabilities = { accounts: false, writeEvents: false, createCalendar: false, feeds: false };
+export const NO_CAPABILITIES: Capabilities = {
+  accounts: false,
+  writeEvents: false,
+  createCalendar: false,
+  feeds: false,
+};
 
 export interface ServerStatus {
   enabled: boolean;
@@ -34,7 +42,10 @@ export interface ServerStatus {
 
 export async function fetchServerStatus(base = "", token = ""): Promise<ServerStatus | null> {
   try {
-    const res = await fetch(`${base}/api/server/status`, { cache: "no-store", headers: serverHeaders(token) });
+    const res = await fetch(`${base}/api/server/status`, {
+      cache: "no-store",
+      headers: serverHeaders(token),
+    });
     if (!res.ok) return null;
     return (await res.json()) as ServerStatus;
   } catch {
@@ -45,7 +56,25 @@ export async function fetchServerStatus(base = "", token = ""): Promise<ServerSt
 export function defaultDeviceName(): string {
   if (typeof navigator === "undefined") return "Appareil";
   const ua = navigator.userAgent;
-  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "Appareil";
-  const browser = /Firefox/.test(ua) ? "Firefox" : /Edg\//.test(ua) ? "Edge" : /Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "";
+  const os = /iPhone|iPad/.test(ua)
+    ? "iOS"
+    : /Android/.test(ua)
+      ? "Android"
+      : /Mac/.test(ua)
+        ? "Mac"
+        : /Windows/.test(ua)
+          ? "Windows"
+          : /Linux/.test(ua)
+            ? "Linux"
+            : "Appareil";
+  const browser = /Firefox/.test(ua)
+    ? "Firefox"
+    : /Edg\//.test(ua)
+      ? "Edge"
+      : /Chrome/.test(ua)
+        ? "Chrome"
+        : /Safari/.test(ua)
+          ? "Safari"
+          : "";
   return browser ? `${browser} · ${os}` : os;
 }

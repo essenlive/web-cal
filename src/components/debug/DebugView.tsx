@@ -11,22 +11,26 @@ const TABS = [
   {
     id: "sources",
     label: "Sources & cache",
-    description: "Chaque source configurée, son statut de connexion, et le cache local des événements déjà récupérés (plages couvertes, dernière récupération, réessais en cours).",
+    description:
+      "Chaque source configurée, son statut de connexion, et le cache local des événements déjà récupérés (plages couvertes, dernière récupération, réessais en cours).",
   },
   {
     id: "rules",
     label: "Règles",
-    description: "Les règles d'affichage, évaluées de haut en bas — la première règle activée qui correspond à un événement décide de son type. La colonne État signale les règles inactives ou pointant vers un type supprimé.",
+    description:
+      "Les règles d'affichage, évaluées de haut en bas — la première règle activée qui correspond à un événement décide de son type. La colonne État signale les règles inactives ou pointant vers un type supprimé.",
   },
   {
     id: "events",
     label: "Événements",
-    description: "Tous les événements actuellement chargés, avec la règle qui s'applique à chacun, le type résolu, et pourquoi il est visible ou masqué.",
+    description:
+      "Tous les événements actuellement chargés, avec la règle qui s'applique à chacun, le type résolu, et pourquoi il est visible ou masqué.",
   },
   {
     id: "storage",
     label: "Stockage",
-    description: "Le contenu brut de localStorage pour les clés persistées par l'application (connexions, règles, types, thème, cache d'événements…).",
+    description:
+      "Le contenu brut de localStorage pour les clés persistées par l'application (connexions, règles, types, thème, cache d'événements…).",
   },
 ] as const;
 
@@ -45,7 +49,9 @@ export function DebugView() {
             onClick={() => setTab(t.id)}
             className={cn(
               "px-3 py-2 text-xs font-medium transition-colors",
-              tab === t.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              tab === t.id
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {t.label}

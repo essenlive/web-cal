@@ -9,7 +9,9 @@ import { AccountTab } from "./AccountTab";
  * ssr: false) — the session lives in localStorage.
  */
 export function ServerGate({ children }: { children: React.ReactNode }) {
-  const linked = useServerStore((s) => Boolean(s.sessionToken) || (s.serverUrl === "" && s.session));
+  const linked = useServerStore(
+    (s) => Boolean(s.sessionToken) || (s.serverUrl === "" && s.session),
+  );
   if (linked) return <>{children}</>;
   return (
     <div className="min-h-screen bg-background bg-pattern flex items-start justify-center p-6">

@@ -38,12 +38,24 @@ function seedCatchAllRule(rules: Rule[]): Rule[] {
 function seedDemoRules(): Rule[] {
   const demo: Omit<Rule, "id" | "enabled">[] = [
     { matchType: "name", matchValue: "Rendu|Livraison", displayTypeId: "deadline", createdAt: 1 },
-    { matchType: "name", matchValue: "Atelier|Workshop|Conf", displayTypeId: "workshop", createdAt: 2 },
+    {
+      matchType: "name",
+      matchValue: "Atelier|Workshop|Conf",
+      displayTypeId: "workshop",
+      createdAt: 2,
+    },
     { matchType: "name", matchValue: "Focus", displayTypeId: "focus-time", createdAt: 3 },
     { matchType: "name", matchValue: "Admin", displayTypeId: "admin", createdAt: 4 },
-    { matchType: "name", matchValue: "Apéro|Cinéma|Dîner|Vacances", displayTypeId: "social", createdAt: 5 },
+    {
+      matchType: "name",
+      matchValue: "Apéro|Cinéma|Dîner|Vacances",
+      displayTypeId: "social",
+      createdAt: 5,
+    },
   ];
-  return seedCatchAllRule(demo.map((r) => ({ ...r, id: `seed-${r.displayTypeId}`, enabled: true })));
+  return seedCatchAllRule(
+    demo.map((r) => ({ ...r, id: `seed-${r.displayTypeId}`, enabled: true })),
+  );
 }
 
 interface RuleStore {
@@ -66,12 +78,20 @@ export const useRuleStore = create<RuleStore>()(
       rules: seedDemoRules(),
       addRule: (r) =>
         set((s) => {
-          const rule: Rule = { ...r, id: crypto.randomUUID(), createdAt: Date.now(), enabled: r.enabled ?? true };
+          const rule: Rule = {
+            ...r,
+            id: crypto.randomUUID(),
+            createdAt: Date.now(),
+            enabled: r.enabled ?? true,
+          };
           const tier = tierOf(rule.matchType);
           // Insert at the top of its tier's block (default: newest-first within a tier,
           // event-id rules above name-pattern rules above source rules above the catch-all).
           const insertAt = s.rules.findIndex((x) => tierOf(x.matchType) >= tier);
-          const rules = insertAt === -1 ? [...s.rules, rule] : [...s.rules.slice(0, insertAt), rule, ...s.rules.slice(insertAt)];
+          const rules =
+            insertAt === -1
+              ? [...s.rules, rule]
+              : [...s.rules.slice(0, insertAt), rule, ...s.rules.slice(insertAt)];
           return { rules };
         }),
       // The catch-all rule's displayTypeId is vestigial — it always resolves to the
@@ -99,11 +119,15 @@ export const useRuleStore = create<RuleStore>()(
         }),
       toggleRule: (id) =>
         set((s) => ({
-          rules: s.rules.map((x) => (x.id === id && x.matchType !== "all" ? { ...x, enabled: !x.enabled } : x)),
+          rules: s.rules.map((x) =>
+            x.id === id && x.matchType !== "all" ? { ...x, enabled: !x.enabled } : x,
+          ),
         })),
       removeRulesForConnection: (connectionId) =>
         set((s) => ({
-          rules: s.rules.filter((x) => !(x.matchType === "source" && x.matchValue === connectionId)),
+          rules: s.rules.filter(
+            (x) => !(x.matchType === "source" && x.matchValue === connectionId),
+          ),
         })),
     }),
     {
@@ -112,6 +136,6 @@ export const useRuleStore = create<RuleStore>()(
       onRehydrateStorage: () => (state) => {
         if (state) state.rules = seedCatchAllRule(state.rules);
       },
-    }
-  )
+    },
+  ),
 );

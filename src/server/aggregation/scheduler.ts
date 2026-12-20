@@ -22,13 +22,21 @@ export function defaultRange(now = Date.now()): TimeRange {
   return { start: new Date(now - 30 * DAY), end: new Date(now + 365 * DAY) };
 }
 
-export async function refreshConnection(db: SqliteDb, conn: Connection, deps: CycleDeps = {}): Promise<void> {
+export async function refreshConnection(
+  db: SqliteDb,
+  conn: Connection,
+  deps: CycleDeps = {},
+): Promise<void> {
   const now = deps.now ?? Date.now;
   try {
     const connector = (deps.connectorFor ?? connectorFor)(db, conn);
     if (!connector) return;
     const raw = await connector.getEvents(defaultRange(now()));
-    const events: CalendarEvent[] = raw.map((e) => ({ ...e, calendarId: conn.id, eventTypeId: "" }));
+    const events: CalendarEvent[] = raw.map((e) => ({
+      ...e,
+      calendarId: conn.id,
+      eventTypeId: "",
+    }));
     recordSuccess(db, conn.id, events, now());
   } catch (err) {
     recordFailure(db, conn.id, err instanceof Error ? err.message : String(err));
@@ -44,11 +52,15 @@ export async function runAggregationCycle(db: SqliteDb, deps: CycleDeps = {}): P
 let timer: ReturnType<typeof setInterval> | undefined;
 
 /** `databases` is re-evaluated on each tick: one aggregation cycle per account database. */
-export function startScheduler(databases: () => SqliteDb[], intervalMs = Number(process.env.AGGREGATION_INTERVAL_MS) || 5 * 60_000): void {
+export function startScheduler(
+  databases: () => SqliteDb[],
+  intervalMs = Number(process.env.AGGREGATION_INTERVAL_MS) || 5 * 60_000,
+): void {
   if (timer) return;
   const tick = () =>
     void (async () => {
-      for (const db of databases()) await runAggregationCycle(db).catch((e) => console.error("aggregation cycle failed", e));
+      for (const db of databases())
+        await runAggregationCycle(db).catch((e) => console.error("aggregation cycle failed", e));
     })();
   tick();
   timer = setInterval(tick, intervalMs);

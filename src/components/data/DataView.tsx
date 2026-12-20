@@ -8,10 +8,26 @@ import { SettingsTab } from "./SettingsTab";
 import { AdminTab } from "./AdminTab";
 
 const TABS = [
-  { id: "account", label: "Compte", description: "Connecte cet appareil au serveur et gère tes appareils connectés." },
-  { id: "ai", label: "IA", description: "Connecte un client IA (Claude…) au serveur MCP d'Overcal." },
-  { id: "settings", label: "Réglages", description: "Exporte, importe ou réinitialise tes réglages." },
-  { id: "admin", label: "Serveur", description: "Gestion du serveur : comptes et invitations (propriétaire)." },
+  {
+    id: "account",
+    label: "Compte",
+    description: "Connecte cet appareil au serveur et gère tes appareils connectés.",
+  },
+  {
+    id: "ai",
+    label: "IA",
+    description: "Connecte un client IA (Claude…) au serveur MCP d'Overcal.",
+  },
+  {
+    id: "settings",
+    label: "Réglages",
+    description: "Exporte, importe ou réinitialise tes réglages.",
+  },
+  {
+    id: "admin",
+    label: "Serveur",
+    description: "Gestion du serveur : comptes et invitations (propriétaire).",
+  },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -29,7 +45,9 @@ export function DataView() {
             onClick={() => setTab(t.id)}
             className={cn(
               "px-3 py-2 text-xs font-medium transition-colors",
-              tab === t.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              tab === t.id
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {t.label}

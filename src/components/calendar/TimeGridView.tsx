@@ -88,7 +88,10 @@ function getAllDayEventsForDay(events: CalendarEvent[], day: Date): CalendarEven
 // ── Timed event block ─────────────────────────────────────────────────────────
 
 const TimeEventBlock = memo(function TimeEventBlock({
-  event, type, height, use24h,
+  event,
+  type,
+  height,
+  use24h,
 }: {
   event: CalendarEvent;
   type: EventType | undefined;
@@ -106,12 +109,11 @@ const TimeEventBlock = memo(function TimeEventBlock({
       <div className="flex items-start gap-1 px-1.5 py-0.5 min-w-0 h-full overflow-hidden">
         {height > 32 && getIconEl(type?.icon, 10, "#fff", "shrink-0 mt-[3px]")}
         <div className="min-w-0 overflow-hidden">
-          <div className="text-xs font-medium text-white leading-tight truncate">
-            {event.title}
-          </div>
+          <div className="text-xs font-medium text-white leading-tight truncate">{event.title}</div>
           {height > 44 && (
             <div className="text-[10px] text-white/75 truncate mt-0.5">
-              {format(new Date(event.start), timeFormat)} – {format(new Date(event.end), timeFormat)}
+              {format(new Date(event.start), timeFormat)} –{" "}
+              {format(new Date(event.end), timeFormat)}
             </div>
           )}
         </div>
@@ -149,7 +151,7 @@ export function TimeGridView({ days, onEventClick }: Props) {
   useEffect(() => {
     const scrollTop = Math.max(0, (currentMinutes / 60) * HOUR_HEIGHT - 120);
     scrollRef.current?.scrollTo({ top: scrollTop, behavior: "instant" as ScrollBehavior });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const showCurrentTime = days.some((d) => isSameDay(d, today));
@@ -161,7 +163,6 @@ export function TimeGridView({ days, onEventClick }: Props) {
       {/* Horizontal scroll wrapper for narrow screens in week mode */}
       <div className="flex-1 flex flex-col overflow-x-auto overflow-y-hidden">
         <div className={cn("flex-1 flex flex-col min-h-0", days.length > 1 && "min-w-[520px]")}>
-
           {/* Day header — date + all-day events merged into one cell, styled exactly
               like MonthView's day cells (see DayCell). Only timed events are excluded
               here: they render below in the scrollable time grid instead. */}
@@ -197,7 +198,6 @@ export function TimeGridView({ days, onEventClick }: Props) {
           {/* Scrollable time grid */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto min-h-0">
             <div className="flex" style={{ height: TOTAL_HEIGHT }}>
-
               {/* Time gutter */}
               <div className="w-14 sm:w-16 shrink-0 relative select-none">
                 {Array.from({ length: 24 }, (_, h) => (
@@ -213,7 +213,6 @@ export function TimeGridView({ days, onEventClick }: Props) {
 
               {/* Day columns area */}
               <div className="flex flex-1 relative">
-
                 {/* Hour separator lines */}
                 {Array.from({ length: 24 }, (_, h) => (
                   <div
@@ -266,7 +265,10 @@ export function TimeGridView({ days, onEventClick }: Props) {
                             left: `${(colIndex / colCount) * 100}%`,
                             width: `${(1 / colCount) * 100}%`,
                           }}
-                          onClick={(e) => { e.stopPropagation(); onEventClick(event); }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEventClick(event);
+                          }}
                         >
                           <TimeEventBlock
                             event={event}
@@ -282,7 +284,6 @@ export function TimeGridView({ days, onEventClick }: Props) {
               </div>
             </div>
           </div>
-
         </div>
       </div>
     </div>

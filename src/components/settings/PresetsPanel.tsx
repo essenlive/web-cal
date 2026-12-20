@@ -16,12 +16,17 @@ import { DrawerItemRow, AddItemButton } from "./DrawerItemRow";
 import { PanelHeader, InlineLink } from "./PanelHeader";
 import type { Preset } from "../../types";
 
-export function PresetsPanel({ initialEditId, openCreate }: { initialEditId?: string; openCreate?: boolean } = {}) {
+export function PresetsPanel({
+  initialEditId,
+  openCreate,
+}: { initialEditId?: string; openCreate?: boolean } = {}) {
   const { openDrawer } = useUIStore();
   const { presets, duplicatePreset, removePreset, reorderPreset } = usePresetStore();
   const { getDragProps } = useDragReorder(presets, (p) => p.id, reorderPreset);
 
-  const initialPreset = initialEditId ? presets.find((p) => p.id === initialEditId) ?? null : null;
+  const initialPreset = initialEditId
+    ? (presets.find((p) => p.id === initialEditId) ?? null)
+    : null;
   const [formOpen, setFormOpen] = useState(!!initialPreset || !!openCreate);
   const [editingPreset, setEditingPreset] = useState<Preset | null>(initialPreset);
 
@@ -35,7 +40,14 @@ export function PresetsPanel({ initialEditId, openCreate }: { initialEditId?: st
       <PresetForm
         key={editingPreset?.id ?? "new-preset"}
         preset={editingPreset ?? undefined}
-        onDelete={editingPreset ? () => { removePreset(editingPreset.id); back(); } : undefined}
+        onDelete={
+          editingPreset
+            ? () => {
+                removePreset(editingPreset.id);
+                back();
+              }
+            : undefined
+        }
         onClose={back}
       />
     );
@@ -50,8 +62,8 @@ export function PresetsPanel({ initialEditId, openCreate }: { initialEditId?: st
             Les presets sont une combinaison de préréglages d&apos;affichage de{" "}
             <InlineLink onClick={() => openDrawer("eventType")}>Types</InlineLink>,{" "}
             <InlineLink onClick={() => openDrawer("connection")}>Sources</InlineLink> et{" "}
-            <InlineLink onClick={() => openDrawer("rules")}>Règles</InlineLink>. Ils permettent d&apos;enregistrer
-            certains affichages pour des usages particuliers (travail, vacances).
+            <InlineLink onClick={() => openDrawer("rules")}>Règles</InlineLink>. Ils permettent
+            d&apos;enregistrer certains affichages pour des usages particuliers (travail, vacances).
           </>
         }
       />
@@ -60,15 +72,28 @@ export function PresetsPanel({ initialEditId, openCreate }: { initialEditId?: st
         {presets.map((preset, index) => (
           <DrawerItemRow
             key={preset.id}
-            badge={<ItemBadge color={preset.color ?? PRESET_COLORS[index % PRESET_COLORS.length]}>{index + 1}</ItemBadge>}
+            badge={
+              <ItemBadge color={preset.color ?? PRESET_COLORS[index % PRESET_COLORS.length]}>
+                {index + 1}
+              </ItemBadge>
+            }
             name={preset.name}
-            onEdit={() => { setEditingPreset(preset); setFormOpen(true); }}
+            onEdit={() => {
+              setEditingPreset(preset);
+              setFormOpen(true);
+            }}
             onDuplicate={() => duplicatePreset(preset.id)}
             onDelete={() => removePreset(preset.id)}
             dragProps={getDragProps(index)}
           />
         ))}
-        <AddItemButton label="Nouveau preset" onClick={() => { setEditingPreset(null); setFormOpen(true); }} />
+        <AddItemButton
+          label="Nouveau preset"
+          onClick={() => {
+            setEditingPreset(null);
+            setFormOpen(true);
+          }}
+        />
       </div>
     </>
   );

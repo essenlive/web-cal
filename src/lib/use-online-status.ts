@@ -7,7 +7,9 @@ import { useEffect, useState } from "react";
  * guessing why the calendar looks stuck.
  */
 export function useOnlineStatus(): boolean {
-  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
+  const [online, setOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
 
   useEffect(() => {
     const goOnline = () => setOnline(true);

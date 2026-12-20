@@ -10,9 +10,9 @@ import { NewEventButton } from "../events/NewEventDialog";
 import type { CalendarView } from "../../types";
 
 const VIEWS: { id: CalendarView; label: string }[] = [
-  { id: "month",  label: "Mois"   },
-  { id: "week",   label: "Sem."   },
-  { id: "day",    label: "Jour"   },
+  { id: "month", label: "Mois" },
+  { id: "week", label: "Sem." },
+  { id: "day", label: "Jour" },
   { id: "agenda", label: "Agenda" },
 ];
 
@@ -29,11 +29,19 @@ export function Header() {
   return (
     <header className="flex items-center h-14 px-2 sm:px-4 border-b border-border bg-card shrink-0 gap-1 sm:gap-2">
       {/* Left */}
-      <Button variant="ghost" size="icon" onClick={toggleSidebar} className="text-muted-foreground" aria-label="Afficher/masquer la barre latérale">
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={toggleSidebar}
+        className="text-muted-foreground"
+        aria-label="Afficher/masquer la barre latérale"
+      >
         <Menu size={18} />
       </Button>
 
-      <span className="text-base font-bold text-foreground hidden sm:block sm:mr-2">Calendrier</span>
+      <span className="text-base font-bold text-foreground hidden sm:block sm:mr-2">
+        Calendrier
+      </span>
 
       <Button
         variant="outline"
@@ -44,16 +52,30 @@ export function Header() {
         Auj.
       </Button>
 
-      <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="text-muted-foreground" aria-label="Période précédente">
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => navigate(-1)}
+        className="text-muted-foreground"
+        aria-label="Période précédente"
+      >
         <ChevronLeft size={18} />
       </Button>
-      <Button variant="ghost" size="icon" onClick={() => navigate(1)} className="text-muted-foreground" aria-label="Période suivante">
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => navigate(1)}
+        className="text-muted-foreground"
+        aria-label="Période suivante"
+      >
         <ChevronRight size={18} />
       </Button>
 
       <SyncIndicator />
 
-      <h1 className="text-xs sm:text-sm font-semibold text-foreground capitalize ml-1 flex-1 truncate">{title()}</h1>
+      <h1 className="text-xs sm:text-sm font-semibold text-foreground capitalize ml-1 flex-1 truncate">
+        {title()}
+      </h1>
 
       <EventSearch />
       <NewEventButton />
@@ -66,7 +88,9 @@ export function Header() {
         className="sm:hidden rounded-xl border border-border bg-background text-foreground text-xs font-medium px-2 py-2.5 shrink-0"
       >
         {VIEWS.map((v) => (
-          <option key={v.id} value={v.id}>{v.label}</option>
+          <option key={v.id} value={v.id}>
+            {v.label}
+          </option>
         ))}
       </select>
 
@@ -80,7 +104,7 @@ export function Header() {
               "rounded-none px-2 sm:px-3 py-2.5 h-auto text-xs font-medium",
               view === v.id
                 ? "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {v.label}

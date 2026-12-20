@@ -2,7 +2,13 @@
 
 /** Palette swatches + a native color input for arbitrary hex values. `softColors`: optional
  *  second row (e.g. the theme editor's calmer accents), same radiogroup. */
-export function ColorPicker({ value, onChange, colors, softColors, label = "Couleur" }: {
+export function ColorPicker({
+  value,
+  onChange,
+  colors,
+  softColors,
+  label = "Couleur",
+}: {
   value: string;
   onChange: (c: string) => void;
   colors: string[];

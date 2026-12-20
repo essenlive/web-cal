@@ -13,7 +13,11 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const db = getAccountsDb();
   const user = getUser(db, id);
   if (!user) return NextResponse.json({ error: "Compte inconnu" }, { status: 404 });
-  if (user.isOwner) return NextResponse.json({ error: "Le compte propriétaire ne peut pas être supprimé" }, { status: 400 });
+  if (user.isOwner)
+    return NextResponse.json(
+      { error: "Le compte propriétaire ne peut pas être supprimé" },
+      { status: 400 },
+    );
   deleteUser(db, user);
   return NextResponse.json({ ok: true });
 }

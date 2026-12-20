@@ -12,7 +12,6 @@ import { AllDayCard } from "./DayCell";
 import { EventDetail } from "../events/EventDetail";
 import type { CalendarEvent } from "../../types";
 
-
 function dayLabel(day: Date, now: Date): string {
   if (isSameDay(day, now)) return "Aujourd'hui";
   if (isSameDay(day, addDays(now, 1))) return "Demain";
@@ -36,7 +35,7 @@ export function AgendaView() {
     for (const e of events) {
       if (e.allDay) {
         const eStart = startOfDay(parseISO(e.start));
-        const eEnd   = startOfDay(parseISO(e.end));
+        const eEnd = startOfDay(parseISO(e.end));
         let d = eStart < cutoff ? cutoff : eStart;
         while (d < eEnd) {
           const key = format(d, "yyyy-MM-dd");
@@ -86,10 +85,12 @@ export function AgendaView() {
           <div key={dateKey}>
             {allDayEvents.length === 0 && (
               <div className="flex items-baseline gap-2 mb-2 px-4">
-                <span className={cn(
-                  "text-base font-semibold capitalize",
-                  isSameDay(day, now) ? "text-primary" : "text-foreground"
-                )}>
+                <span
+                  className={cn(
+                    "text-base font-semibold capitalize",
+                    isSameDay(day, now) ? "text-primary" : "text-foreground",
+                  )}
+                >
                   {dayLabel(day, now)}
                 </span>
                 <span className="text-xs text-muted-foreground">
@@ -111,28 +112,35 @@ export function AgendaView() {
                 const type = resolved.get(e.id)?.type;
                 const agendaStyle = resolveStyle(type, "agenda", false);
                 // For 'background' style in agenda: color the left border of the row
-                const isDayStyle  = agendaStyle === "background";
-                const rowColor    = isDayStyle ? type?.color : undefined;
+                const isDayStyle = agendaStyle === "background";
+                const rowColor = isDayStyle ? type?.color : undefined;
                 return (
                   <div
                     key={e.id}
                     onClick={() => setSelectedEvent(e)}
                     className={cn(
                       "flex items-start gap-3 rounded-xl border bg-card px-4 py-3 cursor-pointer transition-colors group",
-                      isDayStyle ? "hover:brightness-95" : "border-border hover:bg-muted/40"
+                      isDayStyle ? "hover:brightness-95" : "border-border hover:bg-muted/40",
                     )}
-                    style={rowColor ? {
-                      backgroundColor: rowColor + "12",
-                      ...typePatternStyle(type),
-                      borderColor: rowColor + "60",
-                      borderLeftColor: rowColor,
-                      borderLeftWidth: 3,
-                    } : undefined}
+                    style={
+                      rowColor
+                        ? {
+                            backgroundColor: rowColor + "12",
+                            ...typePatternStyle(type),
+                            borderColor: rowColor + "60",
+                            borderLeftColor: rowColor,
+                            borderLeftWidth: 3,
+                          }
+                        : undefined
+                    }
                   >
                     {/* Type indicator — colored dot for day style (matches month's background tint),
                         otherwise a small badge circle (matches month's avatar-* styling) */}
                     {isDayStyle ? (
-                      <div className="mt-0.5 size-3 rounded-full shrink-0 self-center" style={{ backgroundColor: rowColor }} />
+                      <div
+                        className="mt-0.5 size-3 rounded-full shrink-0 self-center"
+                        style={{ backgroundColor: rowColor }}
+                      />
                     ) : (
                       <div
                         className="mt-0.5 flex items-center justify-center size-6 rounded-full shrink-0"
@@ -144,9 +152,12 @@ export function AgendaView() {
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-sm font-medium text-foreground truncate">{e.title}</span>
+                        <span className="text-sm font-medium text-foreground truncate">
+                          {e.title}
+                        </span>
                         <span className="text-xs text-muted-foreground shrink-0">
-                          {format(parseISO(e.start), use24h ? "HH:mm" : "h:mm a")} – {format(parseISO(e.end), use24h ? "HH:mm" : "h:mm a")}
+                          {format(parseISO(e.start), use24h ? "HH:mm" : "h:mm a")} –{" "}
+                          {format(parseISO(e.end), use24h ? "HH:mm" : "h:mm a")}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 mt-0.5 flex-wrap">

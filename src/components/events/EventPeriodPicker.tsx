@@ -17,7 +17,13 @@ import { PERIOD_PRESETS } from "../../hooks/useEventPeriod";
 import { useEventCacheSpan } from "../../hooks/useEventCacheSpan";
 import { DateRangePicker } from "../ui/date-range-picker";
 
-export function EventPeriodPicker({ from, to, presetDays, onPreset, onCustom }: {
+export function EventPeriodPicker({
+  from,
+  to,
+  presetDays,
+  onPreset,
+  onCustom,
+}: {
   from: Date;
   to: Date;
   /** Which preset (if any) matches the current range, for highlighting — null once the dates were edited by hand. */
@@ -37,7 +43,9 @@ export function EventPeriodPicker({ from, to, presetDays, onPreset, onCustom }: 
               onClick={() => onPreset(p.days)}
               className={cn(
                 "px-3 py-2 text-xs font-medium transition-colors",
-                presetDays === p.days ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                presetDays === p.days
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {p.label}

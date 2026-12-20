@@ -17,8 +17,17 @@ export interface SourceSnapshot {
 
 export function getSnapshot(db: SqliteDb, connectionId: string): SourceSnapshot | null {
   const row = db
-    .prepare("SELECT connection_id, events_json, last_synced_at, last_error FROM source_snapshots WHERE connection_id = ?")
-    .get(connectionId) as { connection_id: string; events_json: string; last_synced_at: number | null; last_error: string | null } | undefined;
+    .prepare(
+      "SELECT connection_id, events_json, last_synced_at, last_error FROM source_snapshots WHERE connection_id = ?",
+    )
+    .get(connectionId) as
+    | {
+        connection_id: string;
+        events_json: string;
+        last_synced_at: number | null;
+        last_error: string | null;
+      }
+    | undefined;
   if (!row) return null;
   return {
     connectionId: row.connection_id,
@@ -31,7 +40,12 @@ export function getSnapshot(db: SqliteDb, connectionId: string): SourceSnapshot 
 export function getAllSnapshots(db: SqliteDb): SourceSnapshot[] {
   const rows = db
     .prepare("SELECT connection_id, events_json, last_synced_at, last_error FROM source_snapshots")
-    .all() as Array<{ connection_id: string; events_json: string; last_synced_at: number | null; last_error: string | null }>;
+    .all() as Array<{
+    connection_id: string;
+    events_json: string;
+    last_synced_at: number | null;
+    last_error: string | null;
+  }>;
   return rows.map((row) => ({
     connectionId: row.connection_id,
     events: JSON.parse(row.events_json) as CalendarEvent[],
@@ -41,11 +55,16 @@ export function getAllSnapshots(db: SqliteDb): SourceSnapshot[] {
 }
 
 /** Atomically replaces a connection's events + lastSyncedAt on a successful fetch. */
-export function recordSuccess(db: SqliteDb, connectionId: string, events: CalendarEvent[], syncedAt: number): void {
+export function recordSuccess(
+  db: SqliteDb,
+  connectionId: string,
+  events: CalendarEvent[],
+  syncedAt: number,
+): void {
   db.prepare(
     `INSERT INTO source_snapshots (connection_id, events_json, last_synced_at, last_error)
      VALUES (?, ?, ?, NULL)
-     ON CONFLICT(connection_id) DO UPDATE SET events_json = excluded.events_json, last_synced_at = excluded.last_synced_at, last_error = NULL`
+     ON CONFLICT(connection_id) DO UPDATE SET events_json = excluded.events_json, last_synced_at = excluded.last_synced_at, last_error = NULL`,
   ).run(connectionId, JSON.stringify(events), syncedAt);
 }
 
@@ -53,10 +72,13 @@ export function recordSuccess(db: SqliteDb, connectionId: string, events: Calend
 export function recordFailure(db: SqliteDb, connectionId: string, error: string): void {
   const existing = getSnapshot(db, connectionId);
   if (existing) {
-    db.prepare("UPDATE source_snapshots SET last_error = ? WHERE connection_id = ?").run(error, connectionId);
+    db.prepare("UPDATE source_snapshots SET last_error = ? WHERE connection_id = ?").run(
+      error,
+      connectionId,
+    );
   } else {
     db.prepare(
-      "INSERT INTO source_snapshots (connection_id, events_json, last_synced_at, last_error) VALUES (?, ?, NULL, ?)"
+      "INSERT INTO source_snapshots (connection_id, events_json, last_synced_at, last_error) VALUES (?, ?, NULL, ?)",
     ).run(connectionId, JSON.stringify([]), error);
   }
 }

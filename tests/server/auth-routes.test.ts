@@ -10,8 +10,14 @@ const usersDir = fs.mkdtempSync(path.join(os.tmpdir(), "overcal-users-"));
 process.env.WEBCAL_USERS_DIR = usersDir;
 const db = openDb(":memory:");
 const accounts = openAccountsDb(":memory:");
-vi.mock("../../src/server/config/db", async (orig) => ({ ...(await orig<typeof import("../../src/server/config/db")>()), getDb: () => db }));
-vi.mock("../../src/server/accounts/db", async (orig) => ({ ...(await orig<typeof import("../../src/server/accounts/db")>()), getAccountsDb: () => accounts }));
+vi.mock("../../src/server/config/db", async (orig) => ({
+  ...(await orig<typeof import("../../src/server/config/db")>()),
+  getDb: () => db,
+}));
+vi.mock("../../src/server/accounts/db", async (orig) => ({
+  ...(await orig<typeof import("../../src/server/accounts/db")>()),
+  getAccountsDb: () => accounts,
+}));
 
 import { POST as setup } from "../../src/app/api/auth/setup/route";
 import { POST as login } from "../../src/app/api/auth/login/route";
@@ -28,7 +34,11 @@ import { GET as settings } from "../../src/app/api/settings/route";
 
 const url = "http://localhost/api/x";
 const post = (body: unknown, headers: Record<string, string> = {}) =>
-  new Request(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+  new Request(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
 const cookieOf = (res: Response) => (res.headers.get("set-cookie") ?? "").split(";")[0];
 
 beforeEach(() => {
@@ -42,29 +52,47 @@ beforeEach(() => {
 describe("passphrase login flow", () => {
   it("setup needs the admin token and a long enough passphrase", async () => {
     expect((await setup(post({ passphrase: "long enough pass" }))).status).toBe(401);
-    expect((await setup(post({ passphrase: "short" }, { authorization: "Bearer admin-secret" }))).status).toBe(400);
-    const ok = await setup(post({ passphrase: "long enough pass", deviceName: "Mac" }, { authorization: "Bearer admin-secret" }));
+    expect(
+      (await setup(post({ passphrase: "short" }, { authorization: "Bearer admin-secret" }))).status,
+    ).toBe(400);
+    const ok = await setup(
+      post(
+        { passphrase: "long enough pass", deviceName: "Mac" },
+        { authorization: "Bearer admin-secret" },
+      ),
+    );
     expect(ok.status).toBe(200);
     expect(ok.headers.get("set-cookie")).toMatch(/overcal_session=.+HttpOnly.+SameSite=Lax/);
   });
 
   it("login then access with the cookie alone; logout revokes", async () => {
     await setup(post({ passphrase: "long enough pass" }, { authorization: "Bearer admin-secret" }));
-    expect((await login(post({ passphrase: "wrong passphrase" }, { "x-forwarded-for": "9.9.9.9" }))).status).toBe(401);
+    expect(
+      (await login(post({ passphrase: "wrong passphrase" }, { "x-forwarded-for": "9.9.9.9" })))
+        .status,
+    ).toBe(401);
     const res = await login(post({ passphrase: "long enough pass", deviceName: "Phone" }));
     expect(res.status).toBe(200);
     const cookie = cookieOf(res);
 
     expect((await settings(new Request(url))).status).toBe(401);
     expect((await settings(new Request(url, { headers: { cookie } }))).status).toBe(200);
-    expect(await (await status(new Request(url, { headers: { cookie } }))).json()).toMatchObject({ enabled: true, passphraseSet: true, authenticated: true, deviceName: "Phone" });
+    expect(await (await status(new Request(url, { headers: { cookie } }))).json()).toMatchObject({
+      enabled: true,
+      passphraseSet: true,
+      authenticated: true,
+      deviceName: "Phone",
+    });
 
     await logout(new Request(url, { method: "POST", headers: { cookie } }));
     expect((await settings(new Request(url, { headers: { cookie } }))).status).toBe(401);
   });
 
   it("admin token keeps working next to sessions", async () => {
-    expect((await settings(new Request(url, { headers: { authorization: "Bearer admin-secret" } }))).status).toBe(200);
+    expect(
+      (await settings(new Request(url, { headers: { authorization: "Bearer admin-secret" } })))
+        .status,
+    ).toBe(200);
   });
 });
 
@@ -74,9 +102,15 @@ describe("extra named sessions (AI clients)", () => {
     const cookie = cookieOf(await login(post({ passphrase: "long enough pass" })));
     expect((await createExtraSession(post({ deviceName: "x" }))).status).toBe(401);
 
-    const { token } = (await (await createExtraSession(post({ deviceName: "Client IA" }, { cookie }))).json()) as { token: string };
-    expect((await settings(new Request(url, { headers: { authorization: `Bearer ${token}` } }))).status).toBe(200);
-    const list = (await (await sessions(new Request(url, { headers: { cookie } }))).json()) as { sessions: Array<{ deviceName: string }> };
+    const { token } = (await (
+      await createExtraSession(post({ deviceName: "Client IA" }, { cookie }))
+    ).json()) as { token: string };
+    expect(
+      (await settings(new Request(url, { headers: { authorization: `Bearer ${token}` } }))).status,
+    ).toBe(200);
+    const list = (await (await sessions(new Request(url, { headers: { cookie } }))).json()) as {
+      sessions: Array<{ deviceName: string }>;
+    };
     expect(list.sessions.map((x) => x.deviceName)).toContain("Client IA");
   });
 });
@@ -91,26 +125,38 @@ describe("bearer sessions (cross-origin clients)", () => {
 
     const bearer = { authorization: `Bearer ${token}` };
     expect((await settings(new Request(url, { headers: bearer }))).status).toBe(200);
-    expect(await (await status(new Request(url, { headers: bearer }))).json()).toMatchObject({ authenticated: true, deviceName: "Static host" });
+    expect(await (await status(new Request(url, { headers: bearer }))).json()).toMatchObject({
+      authenticated: true,
+      deviceName: "Static host",
+    });
 
     await logout(new Request(url, { method: "POST", headers: bearer }));
     expect((await settings(new Request(url, { headers: bearer }))).status).toBe(401);
   });
 
   it("a made-up bearer is refused", async () => {
-    expect((await settings(new Request(url, { headers: { authorization: "Bearer nope" } }))).status).toBe(401);
+    expect(
+      (await settings(new Request(url, { headers: { authorization: "Bearer nope" } }))).status,
+    ).toBe(401);
   });
 });
 
 describe("status capabilities", () => {
   it("announces nothing without server mode, and everything with it", async () => {
     delete process.env.ADMIN_TOKEN;
-    expect((await (await status(new Request(url))).json()).capabilities).toEqual({ accounts: false, writeEvents: false, createCalendar: false, feeds: false });
+    expect((await (await status(new Request(url))).json()).capabilities).toEqual({
+      accounts: false,
+      writeEvents: false,
+      createCalendar: false,
+      feeds: false,
+    });
     process.env.ADMIN_TOKEN = "admin-secret";
-    expect((await (await status(new Request(url))).json()).capabilities).toMatchObject({ accounts: true, createCalendar: true });
+    expect((await (await status(new Request(url))).json()).capabilities).toMatchObject({
+      accounts: true,
+      createCalendar: true,
+    });
   });
 });
-
 
 describe("accounts", () => {
   const admin = { authorization: "Bearer admin-secret" };
@@ -122,7 +168,9 @@ describe("accounts", () => {
   }
 
   async function newAccount(ownerCookie: string, username: string, passphrase: string) {
-    const { code } = (await jsonOf(await invite(new Request(url, { method: "POST", headers: { cookie: ownerCookie } })))) as { code: string };
+    const { code } = (await jsonOf(
+      await invite(new Request(url, { method: "POST", headers: { cookie: ownerCookie } })),
+    )) as { code: string };
     const res = await register(post({ code, username, passphrase, deviceName: username }));
     expect(res.status).toBe(200);
     return { cookie: cookieOf(res), token: (await jsonOf(res)).token as string };
@@ -130,18 +178,32 @@ describe("accounts", () => {
 
   it("registers only with an invitation, once, and not for a taken name", async () => {
     const o = await owner();
-    expect((await register(post({ code: "nope", username: "Camille", passphrase: "another long pass" }))).status).toBe(401);
-    const { code } = (await jsonOf(await invite(new Request(url, { method: "POST", headers: { cookie: o.cookie } })))) as { code: string };
-    expect((await register(post({ code, username: "quentin", passphrase: "another long pass" }))).status).toBe(409);
-    expect((await register(post({ code, username: "Camille", passphrase: "another long pass" }))).status).toBe(200);
-    expect((await register(post({ code, username: "Other", passphrase: "another long pass" }))).status).toBe(401);
+    expect(
+      (await register(post({ code: "nope", username: "Camille", passphrase: "another long pass" })))
+        .status,
+    ).toBe(401);
+    const { code } = (await jsonOf(
+      await invite(new Request(url, { method: "POST", headers: { cookie: o.cookie } })),
+    )) as { code: string };
+    expect(
+      (await register(post({ code, username: "quentin", passphrase: "another long pass" }))).status,
+    ).toBe(409);
+    expect(
+      (await register(post({ code, username: "Camille", passphrase: "another long pass" }))).status,
+    ).toBe(200);
+    expect(
+      (await register(post({ code, username: "Other", passphrase: "another long pass" }))).status,
+    ).toBe(401);
   });
 
   it("logs each account in by name", async () => {
     const o = await owner();
     await newAccount(o.cookie, "Camille", "camille long pass");
     // With two accounts a bare passphrase no longer says who is logging in.
-    expect((await login(post({ passphrase: "long enough pass" }, { "x-forwarded-for": "5.5.5.5" }))).status).toBe(401);
+    expect(
+      (await login(post({ passphrase: "long enough pass" }, { "x-forwarded-for": "5.5.5.5" })))
+        .status,
+    ).toBe(401);
     const res = await login(post({ username: "camille", passphrase: "camille long pass" }));
     expect(res.status).toBe(200);
     expect(await jsonOf(res)).toMatchObject({ username: "Camille" });
@@ -151,11 +213,23 @@ describe("accounts", () => {
     const o = await owner();
     const c = await newAccount(o.cookie, "Camille", "camille long pass");
     const put = (cookie: string, value: unknown) =>
-      putSettingsSection(new Request(url, { method: "PUT", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ baseRev: 0, value }) }), { params: Promise.resolve({ section: "themes" }) });
+      putSettingsSection(
+        new Request(url, {
+          method: "PUT",
+          headers: { cookie, "content-type": "application/json" },
+          body: JSON.stringify({ baseRev: 0, value }),
+        }),
+        { params: Promise.resolve({ section: "themes" }) },
+      );
     const themes = { customThemes: [{ id: "mine" }], selectedThemeId: "mine" };
     expect((await put(o.cookie, themes)).status).toBe(200);
 
-    const read = async (cookie: string) => ((await (await settings(new Request(url, { headers: { cookie } }))).json()) as { themes: unknown }).themes;
+    const read = async (cookie: string) =>
+      (
+        (await (await settings(new Request(url, { headers: { cookie } }))).json()) as {
+          themes: unknown;
+        }
+      ).themes;
     expect(await read(o.cookie)).toMatchObject({ selectedThemeId: "mine" });
     expect(await read(c.cookie)).not.toMatchObject({ selectedThemeId: "mine" });
     // The same revision number is free in the other account: writing there is not a conflict.
@@ -166,23 +240,39 @@ describe("accounts", () => {
   it("does not let an account see or revoke another account's devices, and bearer sessions stay scoped", async () => {
     const o = await owner();
     const c = await newAccount(o.cookie, "Camille", "camille long pass");
-    const names = async (cookie: string) => ((await (await sessions(new Request(url, { headers: { cookie } }))).json()) as { sessions: Array<{ deviceName: string }> }).sessions.map((s) => s.deviceName);
+    const names = async (cookie: string) =>
+      (
+        (await (await sessions(new Request(url, { headers: { cookie } }))).json()) as {
+          sessions: Array<{ deviceName: string }>;
+        }
+      ).sessions.map((s) => s.deviceName);
     expect(await names(c.cookie)).toEqual(["Camille"]);
     expect(await names(o.cookie)).not.toContain("Camille");
-    const asBearer = await settings(new Request(url, { headers: { authorization: `Bearer ${c.token}` } }));
+    const asBearer = await settings(
+      new Request(url, { headers: { authorization: `Bearer ${c.token}` } }),
+    );
     expect(asBearer.status).toBe(200);
   });
 
   it("reserves account management to the owner", async () => {
     const o = await owner();
     const c = await newAccount(o.cookie, "Camille", "camille long pass");
-    expect((await listAccounts(new Request(url, { headers: { cookie: c.cookie } }))).status).toBe(403);
-    expect((await invite(new Request(url, { method: "POST", headers: { cookie: c.cookie } }))).status).toBe(403);
-    const list = (await jsonOf(await listAccounts(new Request(url, { headers: { cookie: o.cookie } })))) as { accounts: Array<{ id: string; username: string; isOwner: boolean }> };
+    expect((await listAccounts(new Request(url, { headers: { cookie: c.cookie } }))).status).toBe(
+      403,
+    );
+    expect(
+      (await invite(new Request(url, { method: "POST", headers: { cookie: c.cookie } }))).status,
+    ).toBe(403);
+    const list = (await jsonOf(
+      await listAccounts(new Request(url, { headers: { cookie: o.cookie } })),
+    )) as { accounts: Array<{ id: string; username: string; isOwner: boolean }> };
     expect(list.accounts.map((a) => a.username)).toEqual(["Quentin", "Camille"]);
     const camille = list.accounts.find((a) => a.username === "Camille")!;
     const ownerAccount = list.accounts.find((a) => a.isOwner)!;
-    const del = (id: string, cookie: string) => removeAccount(new Request(url, { method: "DELETE", headers: { cookie } }), { params: Promise.resolve({ id }) });
+    const del = (id: string, cookie: string) =>
+      removeAccount(new Request(url, { method: "DELETE", headers: { cookie } }), {
+        params: Promise.resolve({ id }),
+      });
     expect((await del(camille.id, c.cookie)).status).toBe(403);
     expect((await del(ownerAccount.id, o.cookie)).status).toBe(400);
     expect((await del(camille.id, o.cookie)).status).toBe(200);
@@ -193,13 +283,19 @@ describe("accounts", () => {
   it("serves a feed token only from the account that owns it", async () => {
     const o = await owner();
     const c = await newAccount(o.cookie, "Camille", "camille long pass");
-    const preset = JSON.stringify([{ id: "p", name: "P", color: "#000", sourceIds: [], hiddenTypeIds: [], hiddenSourceIds: [] }]);
+    const preset = JSON.stringify([
+      { id: "p", name: "P", color: "#000", sourceIds: [], hiddenTypeIds: [], hiddenSourceIds: [] },
+    ]);
     const seed = (target: typeof db, token: string) => {
-      target.prepare("INSERT INTO feed_tokens (preset_id, token, created_at) VALUES ('p', ?, 0)").run(token);
+      target
+        .prepare("INSERT INTO feed_tokens (preset_id, token, created_at) VALUES ('p', ?, 0)")
+        .run(token);
       target.prepare("INSERT INTO config (key, json) VALUES ('presets', ?)").run(preset);
     };
     seed(db, "tok-owner");
-    const list = (await jsonOf(await listAccounts(new Request(url, { headers: { cookie: o.cookie } })))) as { accounts: Array<{ id: string; username: string }> };
+    const list = (await jsonOf(
+      await listAccounts(new Request(url, { headers: { cookie: o.cookie } })),
+    )) as { accounts: Array<{ id: string; username: string }> };
     const camille = list.accounts.find((a) => a.username === "Camille")!;
     seed(userDb({ id: camille.id, isOwner: false }), "tok-camille");
 
@@ -216,12 +312,26 @@ describe("legacy single-user data", () => {
     const legacy = openDb(":memory:");
     const hash = "scrypt$00$11";
     legacy.prepare("INSERT INTO auth (key, value) VALUES ('passphrase', ?)").run(hash);
-    legacy.prepare("INSERT INTO sessions (id, token_hash, device_name, created_at, last_used_at) VALUES ('s1', 'th', 'Mac', 1, 2)").run();
+    legacy
+      .prepare(
+        "INSERT INTO sessions (id, token_hash, device_name, created_at, last_used_at) VALUES ('s1', 'th', 'Mac', 1, 2)",
+      )
+      .run();
     const fresh = openAccountsDb(":memory:");
     migrateLegacyAccounts(fresh, legacy);
-    const user = fresh.prepare("SELECT username, is_owner, passphrase_hash FROM users").get() as { username: string; is_owner: number; passphrase_hash: string };
+    const user = fresh.prepare("SELECT username, is_owner, passphrase_hash FROM users").get() as {
+      username: string;
+      is_owner: number;
+      passphrase_hash: string;
+    };
     expect(user).toEqual({ username: "owner", is_owner: 1, passphrase_hash: hash });
-    expect((fresh.prepare("SELECT token_hash, device_name FROM sessions").get() as { token_hash: string }).token_hash).toBe("th");
+    expect(
+      (
+        fresh.prepare("SELECT token_hash, device_name FROM sessions").get() as {
+          token_hash: string;
+        }
+      ).token_hash,
+    ).toBe("th");
     // Running it again changes nothing.
     migrateLegacyAccounts(fresh, legacy);
     expect((fresh.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n).toBe(1);

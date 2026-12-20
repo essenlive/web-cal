@@ -51,7 +51,7 @@ export interface CalendarEvent {
   /** Ingestion metadata only — display style is resolved exclusively via the rules engine. */
   eventTypeId: string;
   start: string; // ISO
-  end: string;   // ISO
+  end: string; // ISO
   allDay: boolean;
   location?: string;
   notes?: string;

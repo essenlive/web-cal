@@ -12,7 +12,13 @@ import { toast } from "sonner";
 import { Section } from "./Section";
 import { ItemRow, ItemBadge } from "./ItemRow";
 import { PRESET_COLORS } from "../settings/EventTypeForm";
-import { useUIStore, usePresetStore, useConnectionStore, useEventTypeStore, useThemeStore } from "../../store";
+import {
+  useUIStore,
+  usePresetStore,
+  useConnectionStore,
+  useEventTypeStore,
+  useThemeStore,
+} from "../../store";
 import { capturePresetState, presetMatchesState, copyPresetLink } from "../../lib/presets";
 import type { Preset } from "../../types";
 
@@ -25,7 +31,14 @@ async function handleCopyLink(id: string) {
   }
 }
 
-export function PresetRow({ preset, index, active, onApply, onEdit, onUpdate }: {
+export function PresetRow({
+  preset,
+  index,
+  active,
+  onApply,
+  onEdit,
+  onUpdate,
+}: {
   preset: Preset;
   index: number;
   active: boolean;
@@ -35,13 +48,25 @@ export function PresetRow({ preset, index, active, onApply, onEdit, onUpdate }: 
 }) {
   return (
     <ItemRow
-      badge={<ItemBadge color={preset.color ?? PRESET_COLORS[index % PRESET_COLORS.length]}>{index + 1}</ItemBadge>}
+      badge={
+        <ItemBadge color={preset.color ?? PRESET_COLORS[index % PRESET_COLORS.length]}>
+          {index + 1}
+        </ItemBadge>
+      }
       name={preset.name}
       selected={active}
       onSelect={onApply}
       actions={[
-        { icon: <RefreshCw size={12} />, label: "Mettre à jour avec l'état actuel", onClick: onUpdate },
-        { icon: <Link size={12} />, label: "Copier le lien favori", onClick: () => handleCopyLink(preset.id) },
+        {
+          icon: <RefreshCw size={12} />,
+          label: "Mettre à jour avec l'état actuel",
+          onClick: onUpdate,
+        },
+        {
+          icon: <Link size={12} />,
+          label: "Copier le lien favori",
+          onClick: () => handleCopyLink(preset.id),
+        },
         { icon: <Pencil size={12} />, label: "Modifier", onClick: onEdit },
       ]}
     />
@@ -56,10 +81,13 @@ export function PresetSelector() {
   const { selectedThemeId } = useThemeStore();
 
   return (
-    <Section id="presets" label="Presets" onOpen={() => openDrawer("preset")} onAdd={() => openNewItemDrawer("preset")}>
-      {presets.length === 0 && (
-        <p className="px-2 text-xs text-muted-foreground">Aucun preset.</p>
-      )}
+    <Section
+      id="presets"
+      label="Presets"
+      onOpen={() => openDrawer("preset")}
+      onAdd={() => openNewItemDrawer("preset")}
+    >
+      {presets.length === 0 && <p className="px-2 text-xs text-muted-foreground">Aucun preset.</p>}
       {presets.map((preset, index) => {
         const active = presetMatchesState(preset, connections, types, selectedThemeId);
         return (
@@ -70,7 +98,12 @@ export function PresetSelector() {
             active={active}
             onApply={() => (active ? clearPreset() : applyPreset(preset.id))}
             onEdit={() => openDrawer("preset", preset.id)}
-            onUpdate={() => updatePreset({ ...preset, ...capturePresetState(connections, types, selectedThemeId) })}
+            onUpdate={() =>
+              updatePreset({
+                ...preset,
+                ...capturePresetState(connections, types, selectedThemeId),
+              })
+            }
           />
         );
       })}

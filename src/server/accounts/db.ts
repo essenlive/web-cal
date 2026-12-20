@@ -46,7 +46,10 @@ export function openAccountsDb(filePath: string) {
 }
 
 export function accountsDbPath(): string {
-  return process.env.WEBCAL_ACCOUNTS_DB_PATH ?? path.join(path.dirname(defaultDbPath()), "webcal-accounts.sqlite");
+  return (
+    process.env.WEBCAL_ACCOUNTS_DB_PATH ??
+    path.join(path.dirname(defaultDbPath()), "webcal-accounts.sqlite")
+  );
 }
 
 /**
@@ -54,23 +57,43 @@ export function accountsDbPath(): string {
  * start with an empty accounts database they become the owner account (username "owner") and its
  * sessions, so a deployed instance keeps working and every device stays signed in.
  */
-export function migrateLegacyAccounts(accounts: AccountsDb, legacy: ReturnType<typeof getDb>): void {
+export function migrateLegacyAccounts(
+  accounts: AccountsDb,
+  legacy: ReturnType<typeof getDb>,
+): void {
   if ((accounts.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n > 0) return;
   let hash: string | undefined;
   try {
-    hash = (legacy.prepare("SELECT value FROM auth WHERE key = 'passphrase'").get() as { value: string } | undefined)?.value;
+    hash = (
+      legacy.prepare("SELECT value FROM auth WHERE key = 'passphrase'").get() as
+        { value: string } | undefined
+    )?.value;
   } catch {
     return;
   }
   if (!hash) return;
   const id = randomUUID();
   accounts.transaction(() => {
-    accounts.prepare("INSERT INTO users (id, username, passphrase_hash, is_owner, created_at) VALUES (?, 'owner', ?, 1, ?)").run(id, hash, Date.now());
-    const rows = legacy.prepare("SELECT id, token_hash, device_name, created_at, last_used_at FROM sessions").all() as Array<{
-      id: string; token_hash: string; device_name: string; created_at: number; last_used_at: number;
+    accounts
+      .prepare(
+        "INSERT INTO users (id, username, passphrase_hash, is_owner, created_at) VALUES (?, 'owner', ?, 1, ?)",
+      )
+      .run(id, hash, Date.now());
+    const rows = legacy
+      .prepare("SELECT id, token_hash, device_name, created_at, last_used_at FROM sessions")
+      .all() as Array<{
+      id: string;
+      token_hash: string;
+      device_name: string;
+      created_at: number;
+      last_used_at: number;
     }>;
     for (const r of rows) {
-      accounts.prepare("INSERT OR IGNORE INTO sessions (id, user_id, token_hash, device_name, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?)").run(r.id, id, r.token_hash, r.device_name, r.created_at, r.last_used_at);
+      accounts
+        .prepare(
+          "INSERT OR IGNORE INTO sessions (id, user_id, token_hash, device_name, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?)",
+        )
+        .run(r.id, id, r.token_hash, r.device_name, r.created_at, r.last_used_at);
     }
   })();
 }

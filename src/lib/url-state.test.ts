@@ -18,7 +18,9 @@ describe("url-state", () => {
     expect(historyAction({ ...base, presetId: "p1" }, base, false)).toBe("replace");
     const open = { ...base, drawer: { panel: "theme" as const } };
     expect(historyAction(base, open, false)).toBe("push");
-    expect(historyAction(open, { ...base, drawer: { panel: "rules" as const } }, true)).toBe("replace");
+    expect(historyAction(open, { ...base, drawer: { panel: "rules" as const } }, true)).toBe(
+      "replace",
+    );
     expect(historyAction(open, base, true)).toBe("back");
     expect(historyAction(open, base, false)).toBe("replace");
   });

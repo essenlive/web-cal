@@ -18,11 +18,22 @@ import { ActionButton } from "../ui/action-button";
 import { SimpleTooltip } from "../ui/tooltip";
 import type { DragProps } from "../../hooks/useDragReorder";
 
-export function IconButton({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
+export function IconButton({
+  icon,
+  label,
+  onClick,
+}: {
+  icon: ReactNode;
+  label: string;
+  onClick: () => void;
+}) {
   return (
     <SimpleTooltip label={label}>
       <button
-        onClick={(e) => { e.stopPropagation(); onClick(); }}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClick();
+        }}
         aria-label={label}
         className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
       >
@@ -32,7 +43,13 @@ export function IconButton({ icon, label, onClick }: { icon: ReactNode; label: s
   );
 }
 
-export function DeleteButton({ onDelete, label = "Supprimer" }: { onDelete: () => void; label?: string }) {
+export function DeleteButton({
+  onDelete,
+  label = "Supprimer",
+}: {
+  onDelete: () => void;
+  label?: string;
+}) {
   return (
     <SimpleTooltip label={label}>
       <ActionButton
@@ -49,7 +66,17 @@ export function DeleteButton({ onDelete, label = "Supprimer" }: { onDelete: () =
   );
 }
 
-export function DrawerItemRow({ badge, name, tag, state, onEdit, onDuplicate, onDelete, deleteDisabledReason, dragProps }: {
+export function DrawerItemRow({
+  badge,
+  name,
+  tag,
+  state,
+  onEdit,
+  onDuplicate,
+  onDelete,
+  deleteDisabledReason,
+  dragProps,
+}: {
   badge: ReactNode;
   name: string;
   tag?: ReactNode;
@@ -66,7 +93,7 @@ export function DrawerItemRow({ badge, name, tag, state, onEdit, onDuplicate, on
       className={cn(
         "flex items-center gap-2 rounded-lg bg-muted/50 px-2 py-2 transition-colors",
         dragProps?.dragging && "opacity-50",
-        dragProps?.over && "ring-2 ring-primary/50"
+        dragProps?.over && "ring-2 ring-primary/50",
       )}
     >
       {dragProps && (
@@ -86,7 +113,9 @@ export function DrawerItemRow({ badge, name, tag, state, onEdit, onDuplicate, on
       {state}
       {tag}
       {onEdit && <IconButton icon={<Pencil size={12} />} label="Modifier" onClick={onEdit} />}
-      {onDuplicate && <IconButton icon={<Copy size={12} />} label="Dupliquer" onClick={onDuplicate} />}
+      {onDuplicate && (
+        <IconButton icon={<Copy size={12} />} label="Dupliquer" onClick={onDuplicate} />
+      )}
       {onDelete && <DeleteButton onDelete={onDelete} />}
       {!onDelete && deleteDisabledReason && (
         <SimpleTooltip label={deleteDisabledReason}>

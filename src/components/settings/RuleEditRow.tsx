@@ -47,8 +47,15 @@ export function useSourceRule(connectionId: string): Rule | undefined {
     // Strict Mode (and any other double-mount) re-runs this effect with that same
     // stale closure, so relying on it lets two invocations both see "missing" and
     // both add a rule.
-    const exists = useRuleStore.getState().rules.some((r) => r.matchType === "source" && r.matchValue === connectionId);
-    if (!exists) addRule({ matchType: "source", matchValue: connectionId, displayTypeId: getDefaultType().id });
+    const exists = useRuleStore
+      .getState()
+      .rules.some((r) => r.matchType === "source" && r.matchValue === connectionId);
+    if (!exists)
+      addRule({
+        matchType: "source",
+        matchValue: connectionId,
+        displayTypeId: getDefaultType().id,
+      });
   }, [connectionId, addRule, getDefaultType]);
 
   return rule;
@@ -56,7 +63,15 @@ export function useSourceRule(connectionId: string): Rule | undefined {
 
 // ── Generic small dropdown, used for the source / display-type pickers ─────────
 
-export function RuleDropdown<T extends string>({ value, options, onChange, renderTrigger, renderOption, className, label }: {
+export function RuleDropdown<T extends string>({
+  value,
+  options,
+  onChange,
+  renderTrigger,
+  renderOption,
+  className,
+  label,
+}: {
   value: T;
   options: T[];
   onChange: (v: T) => void;
@@ -74,7 +89,10 @@ export function RuleDropdown<T extends string>({ value, options, onChange, rende
             <button
               type="button"
               aria-label={label}
-              className={cn("flex shrink-0 items-center gap-0.5 rounded-full p-0.5 hover:bg-background/60 min-w-0", className)}
+              className={cn(
+                "flex shrink-0 items-center gap-0.5 rounded-full p-0.5 hover:bg-background/60 min-w-0",
+                className,
+              )}
             >
               <ChevronDown size={10} className="shrink-0 text-muted-foreground" />
               {renderTrigger(value)}
@@ -89,10 +107,13 @@ export function RuleDropdown<T extends string>({ value, options, onChange, rende
             <button
               key={opt}
               type="button"
-              onClick={() => { onChange(opt); setOpen(false); }}
+              onClick={() => {
+                onChange(opt);
+                setOpen(false);
+              }}
               className={cn(
                 "flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-left hover:bg-muted transition-colors",
-                opt === value && "bg-muted"
+                opt === value && "bg-muted",
               )}
             >
               {renderOption(opt)}
@@ -113,13 +134,23 @@ function DisplayTypeChip({ type }: { type: EventType | undefined }) {
     </span>
   ) : (
     <span className="flex items-center gap-1.5 rounded-full bg-background px-2 py-1 text-xs text-destructive">
-      <ItemBadge color="#ef4444"><AlertTriangle size={10} color="#fff" /></ItemBadge>
+      <ItemBadge color="#ef4444">
+        <AlertTriangle size={10} color="#fff" />
+      </ItemBadge>
       Type manquant
     </span>
   );
 }
 
-export function RuleEditRow({ rule, onDuplicate, onDelete, dragProps, lockValue, lockDisplayType, lockedType }: {
+export function RuleEditRow({
+  rule,
+  onDuplicate,
+  onDelete,
+  dragProps,
+  lockValue,
+  lockDisplayType,
+  lockedType,
+}: {
   rule: Rule;
   onDuplicate?: () => void;
   /** Omit to make the row undeletable (e.g. the one fixed rule for a source). */
@@ -143,7 +174,8 @@ export function RuleEditRow({ rule, onDuplicate, onDelete, dragProps, lockValue,
 
   const matchType = rule.matchType as EditableMatchType;
   const displayType = lockedType ?? getType(rule.displayTypeId);
-  const connection = matchType === "source" ? connections.find((c) => c.id === rule.matchValue) : undefined;
+  const connection =
+    matchType === "source" ? connections.find((c) => c.id === rule.matchValue) : undefined;
 
   function patch(p: Partial<Rule>) {
     updateRule({ ...rule, ...p });
@@ -155,7 +187,7 @@ export function RuleEditRow({ rule, onDuplicate, onDelete, dragProps, lockValue,
       className={cn(
         "flex items-center gap-1.5 rounded-lg bg-muted/50 px-2 py-1.5 transition-colors",
         dragProps?.dragging && "opacity-50",
-        dragProps?.over && "ring-2 ring-primary/50"
+        dragProps?.over && "ring-2 ring-primary/50",
       )}
     >
       {dragProps && (
@@ -174,13 +206,19 @@ export function RuleEditRow({ rule, onDuplicate, onDelete, dragProps, lockValue,
       {lockValue ? (
         matchType === "source" ? (
           <span className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-background px-2 py-1 text-xs text-foreground">
-            {connection
-              ? <ItemBadge color={connection.color}>{connection.name.trim().charAt(0).toUpperCase()}</ItemBadge>
-              : <ItemBadge color="#94a3b8">?</ItemBadge>}
+            {connection ? (
+              <ItemBadge color={connection.color}>
+                {connection.name.trim().charAt(0).toUpperCase()}
+              </ItemBadge>
+            ) : (
+              <ItemBadge color="#94a3b8">?</ItemBadge>
+            )}
             <span className="truncate">{connection?.name ?? "—"}</span>
           </span>
         ) : (
-          <span className="min-w-0 flex-1 truncate rounded-full bg-background px-2.5 py-1 text-xs text-foreground">{rule.matchValue}</span>
+          <span className="min-w-0 flex-1 truncate rounded-full bg-background px-2.5 py-1 text-xs text-foreground">
+            {rule.matchValue}
+          </span>
         )
       ) : matchType === "source" ? (
         <RuleDropdown
@@ -191,16 +229,25 @@ export function RuleEditRow({ rule, onDuplicate, onDelete, dragProps, lockValue,
           className="flex-1"
           renderTrigger={() => (
             <span className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-background px-2 py-1 text-xs text-foreground">
-              {connection
-                ? <ItemBadge color={connection.color}>{connection.name.trim().charAt(0).toUpperCase()}</ItemBadge>
-                : <ItemBadge color="#94a3b8">?</ItemBadge>}
+              {connection ? (
+                <ItemBadge color={connection.color}>
+                  {connection.name.trim().charAt(0).toUpperCase()}
+                </ItemBadge>
+              ) : (
+                <ItemBadge color="#94a3b8">?</ItemBadge>
+              )}
               <span className="truncate">{connection?.name ?? "—"}</span>
             </span>
           )}
           renderOption={(id) => {
             const c = connections.find((x) => x.id === id);
             if (!c) return null;
-            return <><ItemBadge color={c.color}>{c.name.trim().charAt(0).toUpperCase()}</ItemBadge><span className="truncate">{c.name}</span></>;
+            return (
+              <>
+                <ItemBadge color={c.color}>{c.name.trim().charAt(0).toUpperCase()}</ItemBadge>
+                <span className="truncate">{c.name}</span>
+              </>
+            );
           }}
         />
       ) : (
@@ -210,7 +257,7 @@ export function RuleEditRow({ rule, onDuplicate, onDelete, dragProps, lockValue,
           placeholder="texte"
           className={cn(
             "min-w-0 flex-1 rounded-full bg-background px-2.5 py-1 text-xs text-foreground outline-hidden",
-            rule.matchValue && !isValidPattern(rule.matchValue) && "ring-1 ring-destructive"
+            rule.matchValue && !isValidPattern(rule.matchValue) && "ring-1 ring-destructive",
           )}
         />
       )}
@@ -229,12 +276,19 @@ export function RuleEditRow({ rule, onDuplicate, onDelete, dragProps, lockValue,
           renderOption={(id) => {
             const t = types.find((x) => x.id === id);
             if (!t) return null;
-            return <><ItemBadge color={t.color}>{getIconEl(t.icon, 10, "#fff")}</ItemBadge><span className="truncate">{t.label}</span></>;
+            return (
+              <>
+                <ItemBadge color={t.color}>{getIconEl(t.icon, 10, "#fff")}</ItemBadge>
+                <span className="truncate">{t.label}</span>
+              </>
+            );
           }}
         />
       )}
 
-      {onDuplicate && <IconButton icon={<Copy size={12} />} label="Dupliquer" onClick={onDuplicate} />}
+      {onDuplicate && (
+        <IconButton icon={<Copy size={12} />} label="Dupliquer" onClick={onDuplicate} />
+      )}
       {onDelete && <DeleteButton onDelete={onDelete} />}
     </div>
   );
@@ -242,7 +296,11 @@ export function RuleEditRow({ rule, onDuplicate, onDelete, dragProps, lockValue,
 
 // ── Single-select: pick one display type — the source drawer's "which type applies here" control ──
 
-export function DisplayTypeSelect({ value, onChange, className }: {
+export function DisplayTypeSelect({
+  value,
+  onChange,
+  className,
+}: {
   value: string;
   onChange: (id: string) => void;
   className?: string;
@@ -259,7 +317,7 @@ export function DisplayTypeSelect({ value, onChange, className }: {
           className={cn(
             "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-1.5 text-sm shadow-xs",
             "focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring",
-            className
+            className,
           )}
         >
           {selected ? (
@@ -279,10 +337,13 @@ export function DisplayTypeSelect({ value, onChange, className }: {
             <button
               key={t.id}
               type="button"
-              onClick={() => { onChange(t.id); setOpen(false); }}
+              onClick={() => {
+                onChange(t.id);
+                setOpen(false);
+              }}
               className={cn(
                 "flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-left hover:bg-muted transition-colors",
-                t.id === value && "bg-muted"
+                t.id === value && "bg-muted",
               )}
             >
               <ItemBadge color={t.color}>{getIconEl(t.icon, 10, "#fff")}</ItemBadge>
@@ -313,7 +374,9 @@ function SourceCheckOption({ connection, typeId }: { connection: Connection; typ
       className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-left hover:bg-muted transition-colors"
     >
       <Check size={12} className={cn("shrink-0", checked ? "opacity-100" : "opacity-0")} />
-      <ItemBadge color={connection.color}>{connection.name.trim().charAt(0).toUpperCase()}</ItemBadge>
+      <ItemBadge color={connection.color}>
+        {connection.name.trim().charAt(0).toUpperCase()}
+      </ItemBadge>
       <span className="truncate">{connection.name}</span>
     </button>
   );
@@ -325,7 +388,11 @@ export function SourcesMultiSelect({ typeId }: { typeId: string }) {
   const { connections } = useConnectionStore();
 
   const selectedNames = connections
-    .filter((c) => rules.find((r) => r.matchType === "source" && r.matchValue === c.id)?.displayTypeId === typeId)
+    .filter(
+      (c) =>
+        rules.find((r) => r.matchType === "source" && r.matchValue === c.id)?.displayTypeId ===
+        typeId,
+    )
     .map((c) => c.name);
 
   return (
@@ -343,8 +410,12 @@ export function SourcesMultiSelect({ typeId }: { typeId: string }) {
       </PopoverTrigger>
       <PopoverContent className="w-64 p-1" align="start">
         <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
-          {connections.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">Aucune source.</p>}
-          {connections.map((c) => <SourceCheckOption key={c.id} connection={c} typeId={typeId} />)}
+          {connections.length === 0 && (
+            <p className="px-2 py-1.5 text-xs text-muted-foreground">Aucune source.</p>
+          )}
+          {connections.map((c) => (
+            <SourceCheckOption key={c.id} connection={c} typeId={typeId} />
+          ))}
         </div>
       </PopoverContent>
     </Popover>

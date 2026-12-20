@@ -51,7 +51,7 @@ export const usePresetStore = create<PresetStore>()(
               ...capturePresetState(
                 useConnectionStore.getState().connections,
                 useEventTypeStore.getState().types,
-                useThemeStore.getState().selectedThemeId
+                useThemeStore.getState().selectedThemeId,
               ),
             },
           ],
@@ -62,7 +62,10 @@ export const usePresetStore = create<PresetStore>()(
         set((s) => {
           const preset = s.presets.find((p) => p.id === id);
           if (!preset) return s;
-          const name = uniqueCopyName(preset.name, s.presets.map((p) => p.name));
+          const name = uniqueCopyName(
+            preset.name,
+            s.presets.map((p) => p.name),
+          );
           return { presets: [...s.presets, { ...preset, id: crypto.randomUUID(), name }] };
         }),
       removePreset: (id) => set((s) => ({ presets: s.presets.filter((p) => p.id !== id) })),
@@ -80,7 +83,8 @@ export const usePresetStore = create<PresetStore>()(
         if (!preset) return;
         const { connections, updateConnection } = useConnectionStore.getState();
         for (const c of connections) {
-          if (c.id in preset.connections) updateConnection({ ...c, hidden: preset.connections[c.id] });
+          if (c.id in preset.connections)
+            updateConnection({ ...c, hidden: preset.connections[c.id] });
         }
         const { types, updateType } = useEventTypeStore.getState();
         for (const t of types) {
@@ -95,6 +99,6 @@ export const usePresetStore = create<PresetStore>()(
         for (const t of types) if (t.hidden) updateType({ ...t, hidden: false });
       },
     }),
-    { name: "overcal:presets", storage }
-  )
+    { name: "overcal:presets", storage },
+  ),
 );

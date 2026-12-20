@@ -29,7 +29,15 @@ export interface ItemRowAction {
   onClick: () => void;
 }
 
-export function ItemRow({ badge, name, muted, state, actions, selected, onSelect }: {
+export function ItemRow({
+  badge,
+  name,
+  muted,
+  state,
+  actions,
+  selected,
+  onSelect,
+}: {
   badge: ReactNode;
   name: string;
   muted?: boolean;
@@ -44,18 +52,26 @@ export function ItemRow({ badge, name, muted, state, actions, selected, onSelect
       className={cn(
         "group flex items-center gap-2 rounded-lg px-2 py-1.5",
         onSelect && "cursor-pointer hover:bg-muted",
-        selected && "bg-muted"
+        selected && "bg-muted",
       )}
     >
       {badge}
-      <span className={cn("flex-1 min-w-0 truncate text-xs text-foreground", muted && "text-muted-foreground line-through")}>
+      <span
+        className={cn(
+          "flex-1 min-w-0 truncate text-xs text-foreground",
+          muted && "text-muted-foreground line-through",
+        )}
+      >
         {name}
       </span>
       {state}
       {actions?.map((a) => (
         <button
           key={a.label}
-          onClick={(e) => { e.stopPropagation(); a.onClick(); }}
+          onClick={(e) => {
+            e.stopPropagation();
+            a.onClick();
+          }}
           aria-label={a.label}
           className="p-1.5 -m-0.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-background transition-colors shrink-0 opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
         >

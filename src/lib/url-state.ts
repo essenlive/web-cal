@@ -9,7 +9,16 @@ import type { ActiveDrawer, DrawerPanel } from "../store";
 
 export const DATE_FORMAT = "yyyy-MM-dd";
 const VIEWS: CalendarView[] = ["month", "week", "day", "agenda"];
-const PANELS: DrawerPanel[] = ["connection", "eventType", "rules", "preset", "theme", "preferences", "shortcuts", "help"];
+const PANELS: DrawerPanel[] = [
+  "connection",
+  "eventType",
+  "rules",
+  "preset",
+  "theme",
+  "preferences",
+  "shortcuts",
+  "help",
+];
 
 export interface UrlState {
   view: CalendarView;
@@ -41,13 +50,20 @@ export function fromSearch(search: string): Partial<UrlState> & { dateValue?: Da
   const date = p.get("date");
   if (date) {
     const parsed = parse(date, DATE_FORMAT, new Date());
-    if (!isNaN(parsed.getTime())) { out.date = date; out.dateValue = parsed; }
+    if (!isNaN(parsed.getTime())) {
+      out.date = date;
+      out.dateValue = parsed;
+    }
   }
   const preset = p.get("preset");
   if (preset) out.presetId = preset;
   const panel = p.get("panel") as DrawerPanel | null;
   if (panel && PANELS.includes(panel)) {
-    out.drawer = { panel, ...(p.get("edit") ? { editId: p.get("edit")! } : {}), ...(p.get("new") ? { create: true } : {}) };
+    out.drawer = {
+      panel,
+      ...(p.get("edit") ? { editId: p.get("edit")! } : {}),
+      ...(p.get("new") ? { create: true } : {}),
+    };
   }
   return out;
 }
@@ -64,7 +80,11 @@ export type HistoryAction = "push" | "replace" | "back" | "none";
  *    that follows restores the entry below, which already matches);
  *  - anything else (switching panels inside an open drawer, a closed drawer we didn't push) → replace.
  */
-export function historyAction(prev: UrlState, next: UrlState, drawerEntryIsOurs: boolean): HistoryAction {
+export function historyAction(
+  prev: UrlState,
+  next: UrlState,
+  drawerEntryIsOurs: boolean,
+): HistoryAction {
   if (toSearch(prev) === toSearch(next)) return "none";
   if (!prev.drawer && next.drawer) return "push";
   if (prev.drawer && !next.drawer) return drawerEntryIsOurs ? "back" : "replace";

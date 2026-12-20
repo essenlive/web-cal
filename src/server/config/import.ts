@@ -47,7 +47,14 @@ export function isImportableConfig(value: unknown): value is ImportableConfig {
       (Array.isArray(b.endpoints) &&
         b.endpoints.every((e) => {
           const ep = e as Record<string, unknown>;
-          return ep && ep.kind === "caldav" && typeof ep.connectionId === "string" && typeof ep.url === "string" && typeof ep.username === "string" && typeof ep.password === "string";
+          return (
+            ep &&
+            ep.kind === "caldav" &&
+            typeof ep.connectionId === "string" &&
+            typeof ep.url === "string" &&
+            typeof ep.username === "string" &&
+            typeof ep.password === "string"
+          );
         })))
   );
 }
@@ -58,13 +65,18 @@ export interface ImportResult {
   feedUrls: Array<{ presetId: string; presetName: string; url: string }>;
 }
 
-export function getConfig(db: SqliteDb, key: "connections" | "eventTypes" | "rules" | "presets" | "endpoints"): unknown[] {
-  const row = db.prepare("SELECT json FROM config WHERE key = ?").get(key) as { json: string } | undefined;
+export function getConfig(
+  db: SqliteDb,
+  key: "connections" | "eventTypes" | "rules" | "presets" | "endpoints",
+): unknown[] {
+  const row = db.prepare("SELECT json FROM config WHERE key = ?").get(key) as
+    { json: string } | undefined;
   return row ? (JSON.parse(row.json) as unknown[]) : [];
 }
 
 export function getConfigValue(db: SqliteDb, key: string): unknown {
-  const row = db.prepare("SELECT json FROM config WHERE key = ?").get(key) as { json: string } | undefined;
+  const row = db.prepare("SELECT json FROM config WHERE key = ?").get(key) as
+    { json: string } | undefined;
   return row ? JSON.parse(row.json) : null;
 }
 
@@ -83,23 +95,36 @@ export function importConfig(db: SqliteDb, config: ImportableConfig): ImportResu
   };
 
   const setConfig = db.transaction((cfg: ImportableConfig) => {
-    const upsert = db.prepare("INSERT INTO config (key, json) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET json = excluded.json");
+    const upsert = db.prepare(
+      "INSERT INTO config (key, json) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET json = excluded.json",
+    );
     upsert.run("connections", JSON.stringify(cfg.connections));
     upsert.run("eventTypes", JSON.stringify(cfg.eventTypes));
     upsert.run("rules", JSON.stringify(cfg.rules));
     upsert.run("presets", JSON.stringify(cfg.presets));
-    const bump = db.prepare("INSERT INTO config_rev (key, rev) VALUES (?, 1) ON CONFLICT(key) DO UPDATE SET rev = rev + 1");
+    const bump = db.prepare(
+      "INSERT INTO config_rev (key, rev) VALUES (?, 1) ON CONFLICT(key) DO UPDATE SET rev = rev + 1",
+    );
     for (const key of ["connections", "eventTypes", "rules", "presets"]) bump.run(key);
     // Endpoints are server-only: a client bundle that carries none must not wipe the ones already attached.
     if (!keepEndpoints) {
-      const endpoints = (cfg.endpoints ?? []).map((e) => ({ ...e, password: encryptSecret(e.password) }));
+      const endpoints = (cfg.endpoints ?? []).map((e) => ({
+        ...e,
+        password: encryptSecret(e.password),
+      }));
       upsert.run("endpoints", JSON.stringify(endpoints));
     }
   });
   setConfig(config);
 
-  pruneTokens(db, config.presets.map((p) => p.id));
-  pruneSnapshots(db, config.connections.map((c) => c.id));
+  pruneTokens(
+    db,
+    config.presets.map((p) => p.id),
+  );
+  pruneSnapshots(
+    db,
+    config.connections.map((c) => c.id),
+  );
 
   const feedUrls = config.presets.map((preset) => {
     const { token } = ensureToken(db, preset.id);
@@ -114,5 +139,8 @@ export function importConfig(db: SqliteDb, config: ImportableConfig): ImportResu
 }
 
 export function getEndpoints(db: SqliteDb): CaldavEndpoint[] {
-  return (getConfig(db, "endpoints") as CaldavEndpoint[]).map((e) => ({ ...e, password: decryptSecret(e.password) }));
+  return (getConfig(db, "endpoints") as CaldavEndpoint[]).map((e) => ({
+    ...e,
+    password: decryptSecret(e.password),
+  }));
 }

@@ -17,7 +17,12 @@ const MAX_VISIBLE_AVATARS = 2;
 // ── EventListModal ────────────────────────────────────────────────────────────
 
 function EventListModal({
-  open, onClose, title, events, onEventClick, resolved,
+  open,
+  onClose,
+  title,
+  events,
+  onEventClick,
+  resolved,
 }: {
   open: boolean;
   onClose: () => void;
@@ -43,7 +48,10 @@ function EventListModal({
               key={e.id}
               event={e}
               eventType={resolved.get(e.id)?.type}
-              onClick={() => { onClose(); onEventClick(e); }}
+              onClick={() => {
+                onClose();
+                onEventClick(e);
+              }}
               view="month"
               listMode
             />
@@ -57,7 +65,9 @@ function EventListModal({
 // ── AvatarBadge ───────────────────────────────────────────────────────────────
 
 const AvatarBadge = memo(function AvatarBadge({
-  event, type, onEdit,
+  event,
+  type,
+  onEdit,
 }: {
   event: CalendarEvent;
   type: EventType | undefined;
@@ -67,7 +77,10 @@ const AvatarBadge = memo(function AvatarBadge({
   return (
     <SimpleTooltip label={event.title}>
       <div
-        onClick={(ev) => { ev.stopPropagation(); onEdit(event); }}
+        onClick={(ev) => {
+          ev.stopPropagation();
+          onEdit(event);
+        }}
         style={{ backgroundColor: color, pointerEvents: "auto" }}
         className="size-5 sm:size-6 rounded-full flex items-center justify-center cursor-pointer shrink-0
                    shadow-xs transition-all hover:scale-110 active:scale-95"
@@ -81,7 +94,10 @@ const AvatarBadge = memo(function AvatarBadge({
 // ── OverflowPopover (timed events) ────────────────────────────────────────────
 
 const OverflowPopover = memo(function OverflowPopover({
-  events, count, onEventClick, resolved,
+  events,
+  count,
+  onEventClick,
+  resolved,
 }: {
   events: CalendarEvent[];
   count: number;
@@ -111,7 +127,10 @@ const OverflowPopover = memo(function OverflowPopover({
             key={e.id}
             event={e}
             eventType={resolved.get(e.id)?.type}
-            onClick={() => { setOpen(false); onEventClick(e); }}
+            onClick={() => {
+              setOpen(false);
+              onEventClick(e);
+            }}
             view="month"
           />
         ))}
@@ -180,11 +199,23 @@ export interface DayCellProps {
 }
 
 export const DayCell = memo(function DayCell({
-  day, isToday, isCurrentMonth,
-  timedBlockEvents, trAvatars, blAvatars, brAvatars, cellStyleEvents,
-  onEventClick, resolved, weekdayLabel, variant = "grid",
+  day,
+  isToday,
+  isCurrentMonth,
+  timedBlockEvents,
+  trAvatars,
+  blAvatars,
+  brAvatars,
+  cellStyleEvents,
+  onEventClick,
+  resolved,
+  weekdayLabel,
+  variant = "grid",
 }: DayCellProps) {
-  const [avatarModal, setAvatarModal] = useState<{ events: CalendarEvent[]; corner: string } | null>(null);
+  const [avatarModal, setAvatarModal] = useState<{
+    events: CalendarEvent[];
+    corner: string;
+  } | null>(null);
   const { setCurrentDate, setView } = useUIStore();
 
   const visibleBlock = timedBlockEvents.slice(0, MAX_VISIBLE_BLOCK);
@@ -204,7 +235,9 @@ export const DayCell = memo(function DayCell({
   const hasEvents = allDayEvents.length > 0;
 
   const bgColor =
-    isCurrentMonth && labelWinner?.style === "background" ? labelWinner.type.color + "18" : undefined;
+    isCurrentMonth && labelWinner?.style === "background"
+      ? labelWinner.type.color + "18"
+      : undefined;
 
   const numberClass = cn(
     "transition-colors",
@@ -214,12 +247,15 @@ export const DayCell = memo(function DayCell({
           "text-xs font-medium leading-none shrink-0",
           hasEvents && "underline underline-offset-2 decoration-dotted",
           isCurrentMonth ? "text-foreground hover:text-primary" : "text-muted-foreground/40",
-        )
+        ),
   );
 
   // Clicking anywhere in the cell (outside an event/avatar, which stop propagation)
   // jumps the whole calendar to this day's day view.
-  const goToDayView = () => { setCurrentDate(day); setView("day"); };
+  const goToDayView = () => {
+    setCurrentDate(day);
+    setView("day");
+  };
 
   return (
     <div
@@ -229,14 +265,22 @@ export const DayCell = memo(function DayCell({
         !isCurrentMonth && "bg-muted/15",
         isToday && "bg-primary/5",
       )}
-      style={bgColor ? { backgroundColor: bgColor, ...typePatternStyle(labelWinner?.type) } : undefined}
+      style={
+        bgColor ? { backgroundColor: bgColor, ...typePatternStyle(labelWinner?.type) } : undefined
+      }
       onClick={goToDayView}
     >
       {borderTopWinner && (
-        <div className="absolute inset-x-0 top-0 h-0.75" style={{ backgroundColor: borderTopWinner.type.color }} />
+        <div
+          className="absolute inset-x-0 top-0 h-0.75"
+          style={{ backgroundColor: borderTopWinner.type.color }}
+        />
       )}
       {borderBottomWinner && (
-        <div className="absolute inset-x-0 bottom-0 h-0.75" style={{ backgroundColor: borderBottomWinner.type.color }} />
+        <div
+          className="absolute inset-x-0 bottom-0 h-0.75"
+          style={{ backgroundColor: borderBottomWinner.type.color }}
+        />
       )}
 
       {weekdayLabel && (
@@ -287,7 +331,10 @@ export const DayCell = memo(function DayCell({
             key={e.id}
             event={e}
             eventType={resolved.get(e.id)?.type}
-            onClick={(ev) => { ev?.stopPropagation(); onEventClick(e); }}
+            onClick={(ev) => {
+              ev?.stopPropagation();
+              onEventClick(e);
+            }}
             compact
             view="month"
           />
@@ -309,11 +356,19 @@ export const DayCell = memo(function DayCell({
           style={{ maxWidth: "55%", pointerEvents: "none" }}
         >
           {trAvatars.slice(0, MAX_VISIBLE_AVATARS).map((e) => (
-            <AvatarBadge key={e.id} event={e} type={resolved.get(e.id)?.type} onEdit={onEventClick} />
+            <AvatarBadge
+              key={e.id}
+              event={e}
+              type={resolved.get(e.id)?.type}
+              onEdit={onEventClick}
+            />
           ))}
           {trAvatars.length > MAX_VISIBLE_AVATARS && (
             <button
-              onClick={(ev) => { ev.stopPropagation(); setAvatarModal({ events: trAvatars, corner: "tr" }); }}
+              onClick={(ev) => {
+                ev.stopPropagation();
+                setAvatarModal({ events: trAvatars, corner: "tr" });
+              }}
               style={{ pointerEvents: "auto" }}
               className="size-5 sm:size-6 rounded-full bg-muted flex items-center justify-center
                          text-[10px] font-semibold text-muted-foreground shrink-0 cursor-pointer
@@ -329,11 +384,19 @@ export const DayCell = memo(function DayCell({
       {blAvatars.length > 0 && (
         <div className="absolute bottom-1 left-1 flex flex-nowrap gap-0.5">
           {blAvatars.slice(0, MAX_VISIBLE_AVATARS).map((e) => (
-            <AvatarBadge key={e.id} event={e} type={resolved.get(e.id)?.type} onEdit={onEventClick} />
+            <AvatarBadge
+              key={e.id}
+              event={e}
+              type={resolved.get(e.id)?.type}
+              onEdit={onEventClick}
+            />
           ))}
           {blAvatars.length > MAX_VISIBLE_AVATARS && (
             <button
-              onClick={(ev) => { ev.stopPropagation(); setAvatarModal({ events: blAvatars, corner: "bl" }); }}
+              onClick={(ev) => {
+                ev.stopPropagation();
+                setAvatarModal({ events: blAvatars, corner: "bl" });
+              }}
               className="size-5 sm:size-6 rounded-full bg-muted flex items-center justify-center
                          text-[10px] font-semibold text-muted-foreground shrink-0 cursor-pointer
                          hover:bg-muted/80 transition-colors shadow-xs"
@@ -348,11 +411,19 @@ export const DayCell = memo(function DayCell({
       {brAvatars.length > 0 && (
         <div className="absolute bottom-1 right-1 flex flex-nowrap gap-0.5">
           {brAvatars.slice(0, MAX_VISIBLE_AVATARS).map((e) => (
-            <AvatarBadge key={e.id} event={e} type={resolved.get(e.id)?.type} onEdit={onEventClick} />
+            <AvatarBadge
+              key={e.id}
+              event={e}
+              type={resolved.get(e.id)?.type}
+              onEdit={onEventClick}
+            />
           ))}
           {brAvatars.length > MAX_VISIBLE_AVATARS && (
             <button
-              onClick={(ev) => { ev.stopPropagation(); setAvatarModal({ events: brAvatars, corner: "br" }); }}
+              onClick={(ev) => {
+                ev.stopPropagation();
+                setAvatarModal({ events: brAvatars, corner: "br" });
+              }}
               className="size-5 sm:size-6 rounded-full bg-muted flex items-center justify-center
                          text-[10px] font-semibold text-muted-foreground shrink-0 cursor-pointer
                          hover:bg-muted/80 transition-colors shadow-xs"
@@ -374,7 +445,6 @@ export const DayCell = memo(function DayCell({
           resolved={resolved}
         />
       )}
-
     </div>
   );
 });
@@ -391,7 +461,11 @@ export const DayCell = memo(function DayCell({
  * carries the day's date on its own instead of sitting under a shared header).
  */
 export const AllDayCard = memo(function AllDayCard({
-  day, isToday, events, onEventClick, resolved,
+  day,
+  isToday,
+  events,
+  onEventClick,
+  resolved,
 }: {
   day: Date;
   isToday: boolean;
@@ -407,19 +481,34 @@ export const AllDayCard = memo(function AllDayCard({
   return (
     <div
       className="relative rounded-xl border border-border bg-card overflow-hidden"
-      style={backgroundWinner ? { backgroundColor: backgroundWinner.type.color + "12", ...typePatternStyle(backgroundWinner.type) } : undefined}
+      style={
+        backgroundWinner
+          ? {
+              backgroundColor: backgroundWinner.type.color + "12",
+              ...typePatternStyle(backgroundWinner.type),
+            }
+          : undefined
+      }
     >
       {borderTopWinner && (
-        <div className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: borderTopWinner.type.color }} />
+        <div
+          className="absolute inset-x-0 top-0 h-1"
+          style={{ backgroundColor: borderTopWinner.type.color }}
+        />
       )}
       {borderBottomWinner && (
-        <div className="absolute inset-x-0 bottom-0 h-1" style={{ backgroundColor: borderBottomWinner.type.color }} />
+        <div
+          className="absolute inset-x-0 bottom-0 h-1"
+          style={{ backgroundColor: borderBottomWinner.type.color }}
+        />
       )}
       <div className="px-4 pt-3 pb-2">
-        <span className={cn(
-          "text-base font-semibold capitalize",
-          isToday ? "text-primary" : "text-foreground",
-        )}>
+        <span
+          className={cn(
+            "text-base font-semibold capitalize",
+            isToday ? "text-primary" : "text-foreground",
+          )}
+        >
           {format(day, "EEEE d MMMM", { locale: fr })}
         </span>
       </div>

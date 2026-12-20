@@ -4,10 +4,21 @@ import { fr } from "date-fns/locale";
 import { CloudAlert, CloudCheck, CloudOff, RefreshCw } from "lucide-react";
 import { SimpleTooltip } from "../ui/tooltip";
 import { ActionButton } from "../ui/action-button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "../ui/dialog";
 import { useConnectionStore, useUIStore } from "../../store";
 import {
-  useConnectionStatusMap, useConnectionSyncMeta, useDebugCache, useSourceSync, windowAround,
+  useConnectionStatusMap,
+  useConnectionSyncMeta,
+  useDebugCache,
+  useSourceSync,
+  windowAround,
 } from "../../context/DataProviderContext";
 import { cacheState, type CacheState } from "../../lib/event-cache";
 import { cn, NATIVE_SELECT, SECTION_LABEL } from "../../lib/utils";
@@ -39,10 +50,11 @@ export function SyncIndicator() {
   // read as something wrong with a specific calendar rather than with the network.
   const label = !isOnline
     ? `Hors ligne${lastUpdated ? ` — dernière synchro il y a ${formatDistanceToNowStrict(lastUpdated, { locale: fr })}` : " — pas encore synchronisé"}`
-    : syncState === "syncing" ? "Synchronisation en cours…"
-    : syncState === "error"
-      ? `Échec de synchronisation d'au moins une source${nextRetryAt ? ` — nouvelle tentative à ${format(nextRetryAt, "HH:mm")}` : ""}`
-      : "Sources synchronisées";
+    : syncState === "syncing"
+      ? "Synchronisation en cours…"
+      : syncState === "error"
+        ? `Échec de synchronisation d'au moins une source${nextRetryAt ? ` — nouvelle tentative à ${format(nextRetryAt, "HH:mm")}` : ""}`
+        : "Sources synchronisées";
 
   return (
     <Dialog>
@@ -57,7 +69,9 @@ export function SyncIndicator() {
             )}
           >
             {!isOnline && <CloudOff size={15} />}
-            {isOnline && syncState === "syncing" && <RefreshCw size={15} className="animate-spin" />}
+            {isOnline && syncState === "syncing" && (
+              <RefreshCw size={15} className="animate-spin" />
+            )}
             {isOnline && syncState === "error" && <CloudAlert size={15} />}
             {isOnline && syncState === "idle" && <CloudCheck size={15} />}
           </button>
@@ -74,10 +88,10 @@ const BACK_OPTIONS = [1, 2, 3, 6, 12];
 const FORWARD_OPTIONS = [1, 3, 6, 12];
 
 const CACHE_LABEL: Record<CacheState, { text: string; className: string }> = {
-  full:    { text: "Complet", className: "bg-green-500/15 text-green-700 dark:text-green-400" },
+  full: { text: "Complet", className: "bg-green-500/15 text-green-700 dark:text-green-400" },
   partial: { text: "Partiel", className: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
-  stale:   { text: "Périmé",  className: "bg-muted text-muted-foreground" },
-  empty:   { text: "Vide",    className: "bg-muted text-muted-foreground" },
+  stale: { text: "Périmé", className: "bg-muted text-muted-foreground" },
+  empty: { text: "Vide", className: "bg-muted text-muted-foreground" },
 };
 
 const day = (d: Date | string) => format(new Date(d), "d MMM yyyy", { locale: fr });
@@ -123,26 +137,44 @@ function SyncPanel() {
         <div className="flex flex-wrap items-center gap-2 text-xs text-foreground">
           <label className="flex items-center gap-1.5">
             Passé
-            <select className={NATIVE_SELECT} value={cacheMonths.back} onChange={(e) => setCacheMonths({ ...cacheMonths, back: Number(e.target.value) })}>
-              {BACK_OPTIONS.map((n) => <option key={n} value={n}>{n} mois</option>)}
+            <select
+              className={NATIVE_SELECT}
+              value={cacheMonths.back}
+              onChange={(e) => setCacheMonths({ ...cacheMonths, back: Number(e.target.value) })}
+            >
+              {BACK_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {n} mois
+                </option>
+              ))}
             </select>
           </label>
           <label className="flex items-center gap-1.5">
             À venir
-            <select className={NATIVE_SELECT} value={cacheMonths.forward} onChange={(e) => setCacheMonths({ ...cacheMonths, forward: Number(e.target.value) })}>
-              {FORWARD_OPTIONS.map((n) => <option key={n} value={n}>{n} mois</option>)}
+            <select
+              className={NATIVE_SELECT}
+              value={cacheMonths.forward}
+              onChange={(e) => setCacheMonths({ ...cacheMonths, forward: Number(e.target.value) })}
+            >
+              {FORWARD_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {n} mois
+                </option>
+              ))}
             </select>
           </label>
         </div>
         <p className="text-xs text-muted-foreground">
-          Du {day(period.start)} au {day(period.end)}, autour de la date affichée. Une période plus longue rend la
-          navigation instantanée mais alourdit chaque synchronisation.
+          Du {day(period.start)} au {day(period.end)}, autour de la date affichée. Une période plus
+          longue rend la navigation instantanée mais alourdit chaque synchronisation.
         </p>
       </section>
 
       <section className="space-y-2">
         <h3 className={SECTION_LABEL}>Sources</h3>
-        {connections.length === 0 && <p className="text-xs text-muted-foreground">Aucune source.</p>}
+        {connections.length === 0 && (
+          <p className="text-xs text-muted-foreground">Aucune source.</p>
+        )}
         <ul className="space-y-1.5">
           {connections.map((c) => {
             const status = statusMap[c.id] ?? "unchecked";
@@ -152,15 +184,28 @@ function SyncPanel() {
             return (
               <li key={c.id} className="rounded-lg bg-muted/50 px-3 py-2">
                 <div className="flex items-center gap-2">
-                  <span className="size-2.5 rounded-full shrink-0" style={{ background: c.color }} />
-                  <span className="flex-1 min-w-0 truncate text-sm font-medium text-foreground">{c.name}</span>
-                  <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-medium", cache.className)}>{cache.text}</span>
-                  <span aria-hidden className={cn("size-1.5 rounded-full shrink-0", statusColor(status))} />
+                  <span
+                    className="size-2.5 rounded-full shrink-0"
+                    style={{ background: c.color }}
+                  />
+                  <span className="flex-1 min-w-0 truncate text-sm font-medium text-foreground">
+                    {c.name}
+                  </span>
+                  <span
+                    className={cn("rounded px-1.5 py-0.5 text-[10px] font-medium", cache.className)}
+                  >
+                    {cache.text}
+                  </span>
+                  <span
+                    aria-hidden
+                    className={cn("size-1.5 rounded-full shrink-0", statusColor(status))}
+                  />
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {connectionStatusDetail(status, syncMeta[c.id])}
                   {span && ` · en cache : ${day(span.start)} – ${day(span.end)}`}
-                  {entry && ` · ${entry.events.length} événement${entry.events.length > 1 ? "s" : ""}`}
+                  {entry &&
+                    ` · ${entry.events.length} événement${entry.events.length > 1 ? "s" : ""}`}
                 </p>
               </li>
             );

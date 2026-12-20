@@ -15,7 +15,11 @@ export function ExportTab() {
   const updatedAt = getSettingsUpdatedAt();
 
   function handleExport() {
-    downloadFile(`overcal-settings-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`, JSON.stringify(captureBundle(), null, 2), "application/json");
+    downloadFile(
+      `overcal-settings-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`,
+      JSON.stringify(captureBundle(), null, 2),
+      "application/json",
+    );
     setDownloaded(true);
     toast.success("Réglages exportés");
   }
@@ -23,7 +27,9 @@ export function ExportTab() {
   return (
     <div className="space-y-4 max-w-lg">
       <p className="text-sm text-muted-foreground">
-        Télécharge une copie de vos réglages (sources, types d&rsquo;événements, règles, presets, thèmes, préférences) dans un fichier JSON, à réimporter plus tard sur cet appareil ou un autre.
+        Télécharge une copie de vos réglages (sources, types d&rsquo;événements, règles, presets,
+        thèmes, préférences) dans un fichier JSON, à réimporter plus tard sur cet appareil ou un
+        autre.
       </p>
       <p className="text-xs text-muted-foreground">
         {updatedAt

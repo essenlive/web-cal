@@ -31,7 +31,10 @@ export interface EventPatch {
 
 /** Thrown by write operations; `status` is the HTTP status the API should answer with. */
 export class ConnectorError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
     super(message);
   }
 }
@@ -39,7 +42,10 @@ export class ConnectorError extends Error {
 /** One calendar endpoint the server can read from and, optionally, write to. */
 export interface Connector {
   listCalendars(): Promise<ConnectorCalendar[]>;
-  getEvents(range: TimeRange, calendarId?: string): Promise<Array<Omit<CalendarEvent, "calendarId" | "eventTypeId">>>;
+  getEvents(
+    range: TimeRange,
+    calendarId?: string,
+  ): Promise<Array<Omit<CalendarEvent, "calendarId" | "eventTypeId">>>;
   /** Absent on read-only connectors. Returns the created event's uid. */
   createEvent?(event: NewEvent, calendarId?: string): Promise<string>;
   /** `etag` is the tag the caller last saw; a mismatch fails with ConnectorError 412. Recurring events are refused (422). */

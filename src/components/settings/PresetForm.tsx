@@ -41,7 +41,12 @@ export function PresetForm({ preset, onDelete, onClose }: PresetFormProps) {
   function handleSave() {
     if (!canSave) return;
     if (preset) {
-      updatePreset({ ...preset, name: trimmed, description: description.trim() || undefined, color });
+      updatePreset({
+        ...preset,
+        name: trimmed,
+        description: description.trim() || undefined,
+        color,
+      });
     } else {
       addPreset(trimmed, color, description.trim() || undefined);
     }
@@ -64,7 +69,10 @@ export function PresetForm({ preset, onDelete, onClose }: PresetFormProps) {
             onChange={(e) => setName(e.target.value)}
             placeholder="Nom du preset"
             autoFocus
-            className={cn("rounded-xl px-3 py-2 h-auto text-sm", isDuplicate && "border-destructive")}
+            className={cn(
+              "rounded-xl px-3 py-2 h-auto text-sm",
+              isDuplicate && "border-destructive",
+            )}
           />
           {isDuplicate && trimmed.length > 0 && (
             <p className="text-xs text-destructive mt-1">Ce nom est déjà utilisé.</p>
@@ -72,7 +80,9 @@ export function PresetForm({ preset, onDelete, onClose }: PresetFormProps) {
         </div>
 
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Description (optionnel)</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">
+            Description (optionnel)
+          </Label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}

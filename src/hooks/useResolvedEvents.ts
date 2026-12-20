@@ -1,6 +1,12 @@
 import { useMemo } from "react";
 import { resolveEventType, isEventHidden } from "../components/events/EventChip";
-import { useConnectionStore, useEventTypeStore, useEventsStore, useRuleStore, useUIStore } from "../store";
+import {
+  useConnectionStore,
+  useEventTypeStore,
+  useEventsStore,
+  useRuleStore,
+  useUIStore,
+} from "../store";
 import { SYSTEM_TIMEZONE, toZonedDate } from "../lib/timezone";
 import type { CalendarEvent, Connection, EventType } from "../types";
 
@@ -45,7 +51,7 @@ export function useResolvedEvents(): {
             ...e,
             start: toZonedDate(new Date(e.start), timezone).toISOString(),
             end: toZonedDate(new Date(e.end), timezone).toISOString(),
-          }
+          },
     );
   }, [rawEvents, timezone]);
 
@@ -68,7 +74,7 @@ export function useResolvedEvents(): {
 
   const visibleEvents = useMemo(
     () => events.filter((e) => !resolved.get(e.id)?.hidden),
-    [events, resolved]
+    [events, resolved],
   );
 
   return { events, resolved, visibleEvents };

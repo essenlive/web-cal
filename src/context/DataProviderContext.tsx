@@ -25,7 +25,13 @@ import {
 } from "../lib/event-cache";
 import { readPersistedCache, writePersistedCache } from "../lib/event-cache-persistence";
 import { useConnectionStore, useEventsStore, useUIStore } from "../store";
-import type { Connection, ConnectionStatus, ConnectionStatusMap, ConnectionSyncMeta, SyncState } from "../types";
+import type {
+  Connection,
+  ConnectionStatus,
+  ConnectionStatusMap,
+  ConnectionSyncMeta,
+  SyncState,
+} from "../types";
 
 /** The cache period around a center date: `useUIStore.cacheMonths` (user-set in the sync
  *  dialog, default −2/+3) months on each side — aggressively wider than the single visible
@@ -47,7 +53,10 @@ const BACKGROUND_SYNC_MS = STALE_TTL_MS;
  *  UI without exposing the full multi-range detail. */
 function cacheSpan(entry: ConnectionCacheEntry | undefined): DateRange | null {
   if (!entry || entry.coveredRanges.length === 0) return null;
-  return { start: entry.coveredRanges[0].start, end: entry.coveredRanges[entry.coveredRanges.length - 1].end };
+  return {
+    start: entry.coveredRanges[0].start,
+    end: entry.coveredRanges[entry.coveredRanges.length - 1].end,
+  };
 }
 
 /** The window persisted to disk on every write — centered on real "now", not `currentDate`
@@ -62,7 +71,7 @@ type SyncConnectionFn = (
   conn: Connection,
   requested: DateRange,
   forced: boolean,
-  onStatusChangeOverride?: (id: string, status: ConnectionStatus) => void
+  onStatusChangeOverride?: (id: string, status: ConnectionStatus) => void,
 ) => Promise<void>;
 
 const StatusCtx = createContext<ConnectionStatusMap>({});
@@ -122,9 +131,12 @@ export function DataProviderContext({ children }: { children: ReactNode }) {
   // silently every backoff interval shouldn't flicker its dot error→loading→error forever
   // while nobody's watching. Foreground/manual-refresh calls keep the normal callback, since
   // the user IS actively waiting on those.
-  const silentStatusChange = useCallback((id: string, status: ConnectionStatus) => {
-    if (status !== "loading") handleStatusChange(id, status);
-  }, [handleStatusChange]);
+  const silentStatusChange = useCallback(
+    (id: string, status: ConnectionStatus) => {
+      if (status !== "loading") handleStatusChange(id, status);
+    },
+    [handleStatusChange],
+  );
 
   // The session-only range cache (specs/008-events-perf-caching): one ConnectionCacheEntry
   // per connection, held in a ref (imperative bookkeeping, not itself reactive — reads/writes
@@ -173,43 +185,65 @@ export function DataProviderContext({ children }: { children: ReactNode }) {
    *  visible window at that moment (never a closure over whenever this was scheduled from)
    *  and re-invoking syncConnection unforced — isBackedOff() will naturally be false by then,
    *  so the existing gap/staleness logic just decides what's actually needed. */
-  const scheduleRetryTimer = useCallback((connId: string, delayMs: number) => {
-    clearRetryTimer(connId);
-    const timer = setTimeout(() => {
-      retryTimersRef.current.delete(connId);
-      const conn = useConnectionStore.getState().connections.find((c) => c.id === connId);
-      if (!conn || !syncConnectionRef.current) return;
-      const { start, end } = windowAround(useUIStore.getState().currentDate);
-      const requested: DateRange = { start: start.toISOString(), end: end.toISOString() };
-      void syncConnectionRef.current(conn, requested, false, silentStatusChange);
-    }, Math.max(0, delayMs));
-    retryTimersRef.current.set(connId, timer);
-  }, [clearRetryTimer, silentStatusChange]);
+  const scheduleRetryTimer = useCallback(
+    (connId: string, delayMs: number) => {
+      clearRetryTimer(connId);
+      const timer = setTimeout(
+        () => {
+          retryTimersRef.current.delete(connId);
+          const conn = useConnectionStore.getState().connections.find((c) => c.id === connId);
+          if (!conn || !syncConnectionRef.current) return;
+          const { start, end } = windowAround(useUIStore.getState().currentDate);
+          const requested: DateRange = { start: start.toISOString(), end: end.toISOString() };
+          void syncConnectionRef.current(conn, requested, false, silentStatusChange);
+        },
+        Math.max(0, delayMs),
+      );
+      retryTimersRef.current.set(connId, timer);
+    },
+    [clearRetryTimer, silentStatusChange],
+  );
 
   /** A fetch for `connId` failed: schedules its retry backoff on the cache entry (honoring
    *  the server's Retry-After for 429s), surfaces the reason via useConnectionSyncMeta(), and
    *  toasts only if this connection wasn't already known to be failing. Returns the scheduled
    *  nextRetryAt so the caller can arm the automatic-retry timer. */
-  const recordFailure = useCallback((connId: string, connName: string, message: string, retryAfterMs: number | null): number | null => {
-    const current = cacheRef.current.get(connId);
-    if (current) cacheRef.current.set(connId, applyBackoff(current, retryAfterMs));
-    const nextRetryAt = cacheRef.current.get(connId)?.nextRetryAt ?? null;
-    setSyncMeta((prev) => ({
-      ...prev,
-      [connId]: { lastSyncedAt: prev[connId]?.lastSyncedAt ?? null, message, nextRetryAt, cachedRange: prev[connId]?.cachedRange ?? null },
-    }));
-    if (!erroredConnectionsRef.current.has(connId)) {
-      erroredConnectionsRef.current.add(connId);
-      toast.error(`Échec de connexion à « ${connName} ».`, { description: message });
-    }
-    return nextRetryAt;
-  }, []);
+  const recordFailure = useCallback(
+    (
+      connId: string,
+      connName: string,
+      message: string,
+      retryAfterMs: number | null,
+    ): number | null => {
+      const current = cacheRef.current.get(connId);
+      if (current) cacheRef.current.set(connId, applyBackoff(current, retryAfterMs));
+      const nextRetryAt = cacheRef.current.get(connId)?.nextRetryAt ?? null;
+      setSyncMeta((prev) => ({
+        ...prev,
+        [connId]: {
+          lastSyncedAt: prev[connId]?.lastSyncedAt ?? null,
+          message,
+          nextRetryAt,
+          cachedRange: prev[connId]?.cachedRange ?? null,
+        },
+      }));
+      if (!erroredConnectionsRef.current.has(connId)) {
+        erroredConnectionsRef.current.add(connId);
+        toast.error(`Échec de connexion à « ${connName} ».`, { description: message });
+      }
+      return nextRetryAt;
+    },
+    [],
+  );
 
   /** A fetch for `connId` succeeded: clears any prior error/backoff from useConnectionSyncMeta(),
    *  and toasts a recovery message only if this connection was previously known to be failing. */
   const recordSuccess = useCallback((connId: string, connName: string) => {
     const cachedRange = cacheSpan(cacheRef.current.get(connId));
-    setSyncMeta((prev) => ({ ...prev, [connId]: { lastSyncedAt: Date.now(), message: undefined, nextRetryAt: null, cachedRange } }));
+    setSyncMeta((prev) => ({
+      ...prev,
+      [connId]: { lastSyncedAt: Date.now(), message: undefined, nextRetryAt: null, cachedRange },
+    }));
     if (erroredConnectionsRef.current.has(connId)) {
       erroredConnectionsRef.current.delete(connId);
       toast.success(`Connexion à « ${connName} » rétablie.`);
@@ -284,18 +318,28 @@ export function DataProviderContext({ children }: { children: ReactNode }) {
         const seq = entry.fetchSeq;
         const fetchPromise = Promise.all(
           gaps.map(async (gap) => {
-            const result = await fetchConnectionEvents(conn, new Date(gap.start), new Date(gap.end), onStatusChangeOverride);
+            const result = await fetchConnectionEvents(
+              conn,
+              new Date(gap.start),
+              new Date(gap.end),
+              onStatusChangeOverride,
+            );
             const current = cacheRef.current.get(conn.id);
             if (!current || current.fetchSeq !== seq) return; // superseded
             if (!result.ok) {
-              const nextRetryAt = recordFailure(conn.id, conn.name, result.message, result.retryAfterMs);
+              const nextRetryAt = recordFailure(
+                conn.id,
+                conn.name,
+                result.message,
+                result.retryAfterMs,
+              );
               if (nextRetryAt !== null) scheduleRetryTimer(conn.id, nextRetryAt - Date.now());
               return;
             }
             cacheRef.current.set(conn.id, mergeFetchedRange(current, gap, result.events));
             recordSuccess(conn.id, conn.name);
             clearRetryTimer(conn.id);
-          })
+          }),
         ).then(() => {});
         inFlightRef.current.set(conn.id, fetchPromise);
         await fetchPromise;
@@ -315,14 +359,19 @@ export function DataProviderContext({ children }: { children: ReactNode }) {
           conn,
           new Date(requested.start),
           new Date(requested.end),
-          onStatusChangeOverride
+          onStatusChangeOverride,
         ).then((result) => {
           backgroundRefreshingRef.current.delete(conn.id);
           notifyBackgroundRefreshChange();
           const current = cacheRef.current.get(conn.id);
           if (!current || current.fetchSeq !== seq) return; // superseded
           if (!result.ok) {
-            const nextRetryAt = recordFailure(conn.id, conn.name, result.message, result.retryAfterMs);
+            const nextRetryAt = recordFailure(
+              conn.id,
+              conn.name,
+              result.message,
+              result.retryAfterMs,
+            );
             if (nextRetryAt !== null) scheduleRetryTimer(conn.id, nextRetryAt - Date.now());
             return;
           }
@@ -337,7 +386,15 @@ export function DataProviderContext({ children }: { children: ReactNode }) {
         fetchPromise.finally(() => inFlightRef.current.delete(conn.id));
       }
     },
-    [handleStatusChange, notifyBackgroundRefreshChange, publishMergedEvents, recordFailure, recordSuccess, scheduleRetryTimer, clearRetryTimer]
+    [
+      handleStatusChange,
+      notifyBackgroundRefreshChange,
+      publishMergedEvents,
+      recordFailure,
+      recordSuccess,
+      scheduleRetryTimer,
+      clearRetryTimer,
+    ],
   );
 
   useEffect(() => {
@@ -380,15 +437,13 @@ export function DataProviderContext({ children }: { children: ReactNode }) {
         }
       }
 
-      await Promise.all(
-        conns.map((conn) => syncConnection(conn, requested, force))
-      );
+      await Promise.all(conns.map((conn) => syncConnection(conn, requested, force)));
 
       // Safety net for the zero-connections case — with no connections, no syncConnection
       // call above ever runs, so nothing else would ever flip hasLoadedOnce.
       publishMergedEvents();
     },
-    [syncConnection, publishMergedEvents, clearRetryTimer]
+    [syncConnection, publishMergedEvents, clearRetryTimer],
   );
 
   // Re-fetches (cache-aware — see loadWindow) whenever the visible window changes, shared by
@@ -415,7 +470,12 @@ export function DataProviderContext({ children }: { children: ReactNode }) {
         const next = { ...prev };
         for (const [connId, entry] of persisted) {
           if (entry.lastFetchedAt === null) continue;
-          next[connId] = { lastSyncedAt: entry.lastFetchedAt, message: undefined, nextRetryAt: entry.nextRetryAt, cachedRange: cacheSpan(entry) };
+          next[connId] = {
+            lastSyncedAt: entry.lastFetchedAt,
+            message: undefined,
+            nextRetryAt: entry.nextRetryAt,
+            cachedRange: cacheSpan(entry),
+          };
         }
         return next;
       });
@@ -507,12 +567,12 @@ export function DataProviderContext({ children }: { children: ReactNode }) {
     async (start: Date, end: Date) => {
       await loadWindow(start, end);
     },
-    [loadWindow]
+    [loadWindow],
   );
 
   const syncCtxValue = useMemo<SyncCtxValue>(
     () => ({ refresh, lastUpdated, syncState, loadRange }),
-    [refresh, lastUpdated, syncState, loadRange]
+    [refresh, lastUpdated, syncState, loadRange],
   );
 
   // Stable across renders — cacheRef's own identity never changes, only its .current contents.
@@ -522,9 +582,7 @@ export function DataProviderContext({ children }: { children: ReactNode }) {
     <SyncCtx.Provider value={syncCtxValue}>
       <StatusCtx.Provider value={statusMap}>
         <SyncMetaCtx.Provider value={syncMeta}>
-          <CacheCtx.Provider value={getCache}>
-            {children}
-          </CacheCtx.Provider>
+          <CacheCtx.Provider value={getCache}>{children}</CacheCtx.Provider>
         </SyncMetaCtx.Provider>
       </StatusCtx.Provider>
     </SyncCtx.Provider>

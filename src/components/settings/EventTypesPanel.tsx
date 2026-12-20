@@ -16,12 +16,16 @@ import { DrawerItemRow, AddItemButton } from "./DrawerItemRow";
 import { PanelHeader, InlineLink } from "./PanelHeader";
 import type { EventType } from "../../types";
 
-export function EventTypesPanel({ initialEditId, openCreate }: { initialEditId?: string; openCreate?: boolean } = {}) {
+export function EventTypesPanel({
+  initialEditId,
+  openCreate,
+}: { initialEditId?: string; openCreate?: boolean } = {}) {
   const { openDrawer } = useUIStore();
-  const { types, addType, updateType, removeType, setDefaultType, reorderType } = useEventTypeStore();
+  const { types, addType, updateType, removeType, setDefaultType, reorderType } =
+    useEventTypeStore();
   const { getDragProps } = useDragReorder(types, (t) => t.id, reorderType);
 
-  const initialType = initialEditId ? types.find((t) => t.id === initialEditId) ?? null : null;
+  const initialType = initialEditId ? (types.find((t) => t.id === initialEditId) ?? null) : null;
   const [formOpen, setFormOpen] = useState(!!initialType || !!openCreate);
   const [editingType, setEditingType] = useState<EventType | null>(initialType);
 
@@ -44,8 +48,19 @@ export function EventTypesPanel({ initialEditId, openCreate }: { initialEditId?:
             addType(t);
           }
         }}
-        onDelete={editingType ? () => { removeType(editingType.id); back(); } : undefined}
-        deleteDisabledReason={editingType?.isDefault ? "Le type par défaut ne peut pas être supprimé — définissez d'abord un autre type par défaut" : undefined}
+        onDelete={
+          editingType
+            ? () => {
+                removeType(editingType.id);
+                back();
+              }
+            : undefined
+        }
+        deleteDisabledReason={
+          editingType?.isDefault
+            ? "Le type par défaut ne peut pas être supprimé — définissez d'abord un autre type par défaut"
+            : undefined
+        }
         onClose={back}
       />
     );
@@ -57,10 +72,11 @@ export function EventTypesPanel({ initialEditId, openCreate }: { initialEditId?:
         title="Types"
         description={
           <>
-            Les types d&apos;affichages sont des manières d&apos;afficher des événements, que ce soit par un badge, une
-            couleur de fond, ou bloc d&apos;événement standard. C&apos;est ensuite{" "}
-            <InlineLink onClick={() => openDrawer("rules")}>les règles</InlineLink>{" "}
-            qui définissent sous quel type chaque événement doit s&apos;afficher. Le type par défaut ne peut pas être supprimé.
+            Les types d&apos;affichages sont des manières d&apos;afficher des événements, que ce
+            soit par un badge, une couleur de fond, ou bloc d&apos;événement standard. C&apos;est
+            ensuite <InlineLink onClick={() => openDrawer("rules")}>les règles</InlineLink> qui
+            définissent sous quel type chaque événement doit s&apos;afficher. Le type par défaut ne
+            peut pas être supprimé.
           </>
         }
       />
@@ -70,14 +86,28 @@ export function EventTypesPanel({ initialEditId, openCreate }: { initialEditId?:
             key={t.id}
             badge={<ItemBadge color={t.color}>{getIconEl(t.icon, 10, "#fff")}</ItemBadge>}
             name={t.label}
-            onEdit={() => { setEditingType(t); setFormOpen(true); }}
-            onDuplicate={() => { const { id, ...rest } = t; addType({ ...rest, isDefault: false, label: `${rest.label} (copie)` }); }}
+            onEdit={() => {
+              setEditingType(t);
+              setFormOpen(true);
+            }}
+            onDuplicate={() => {
+              const { id, ...rest } = t;
+              addType({ ...rest, isDefault: false, label: `${rest.label} (copie)` });
+            }}
             onDelete={t.isDefault ? undefined : () => removeType(t.id)}
-            deleteDisabledReason={t.isDefault ? "Le type par défaut ne peut pas être supprimé" : undefined}
+            deleteDisabledReason={
+              t.isDefault ? "Le type par défaut ne peut pas être supprimé" : undefined
+            }
             dragProps={getDragProps(index)}
           />
         ))}
-        <AddItemButton label="Nouveau type" onClick={() => { setEditingType(null); setFormOpen(true); }} />
+        <AddItemButton
+          label="Nouveau type"
+          onClick={() => {
+            setEditingType(null);
+            setFormOpen(true);
+          }}
+        />
       </div>
     </>
   );

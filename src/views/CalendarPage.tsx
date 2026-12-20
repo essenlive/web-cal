@@ -4,12 +4,25 @@ import { Header } from "../components/sidebar/Header";
 import { Sidebar } from "../components/sidebar/Sidebar";
 import { CalendarGrid } from "../components/calendar/CalendarGrid";
 import { SettingsDrawer } from "../components/settings/SettingsDrawer";
-import { useUIStore, usePresetStore, useConnectionStore, useEventTypeStore, useThemeStore, useOnboardingStore } from "../store";
+import {
+  useUIStore,
+  usePresetStore,
+  useConnectionStore,
+  useEventTypeStore,
+  useThemeStore,
+  useOnboardingStore,
+} from "../store";
 import { useOnboardingSteps } from "../components/settings/GettingStarted";
 import { coreDone, isFreshInstance } from "../lib/onboarding";
 import { stepDate } from "../lib/utils";
 import { presetMatchesState } from "../lib/presets";
-import { formatUrlDate, fromSearch, historyAction, toSearch, type UrlState } from "../lib/url-state";
+import {
+  formatUrlDate,
+  fromSearch,
+  historyAction,
+  toSearch,
+  type UrlState,
+} from "../lib/url-state";
 import type { CalendarView } from "../types";
 
 const VIEW_KEYS: Record<string, CalendarView> = { m: "month", w: "week", d: "day", a: "agenda" };
@@ -28,14 +41,19 @@ function useOnboarding() {
   const wasReady = useRef(ready);
 
   useEffect(() => {
-    if (ready && !wasReady.current) toast.success("C'est prêt ! Tes sources, types et règles sont en place.");
+    if (ready && !wasReady.current)
+      toast.success("C'est prêt ! Tes sources, types et règles sont en place.");
     wasReady.current = ready;
   }, [ready]);
 
   useEffect(() => {
     try {
       if (sessionStorage.getItem(HELP_AUTO_OPENED)) return;
-      if (useOnboardingStore.getState().dismissed || !isFreshInstance(useConnectionStore.getState().connections)) return;
+      if (
+        useOnboardingStore.getState().dismissed ||
+        !isFreshInstance(useConnectionStore.getState().connections)
+      )
+        return;
       sessionStorage.setItem(HELP_AUTO_OPENED, "1");
     } catch {
       return; // no sessionStorage (private mode…): don't risk opening on every load
@@ -52,7 +70,8 @@ export function CalendarPage() {
     const handler = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement;
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable) return;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable)
+        return;
       // [data-state="open"], not just [role="dialog"]: a just-closed drawer/dialog stays
       // mounted in the DOM for its exit animation (Radix/vaul Presence), which would
       // otherwise silently swallow shortcuts pressed right after closing it.
@@ -107,8 +126,15 @@ export function CalendarPage() {
       const { connections } = useConnectionStore.getState();
       const { types } = useEventTypeStore.getState();
       const { selectedThemeId } = useThemeStore.getState();
-      const active = presets.find((p) => presetMatchesState(p, connections, types, selectedThemeId));
-      return { view, date: formatUrlDate(currentDate), presetId: active?.id, drawer: activeDrawer ?? undefined };
+      const active = presets.find((p) =>
+        presetMatchesState(p, connections, types, selectedThemeId),
+      );
+      return {
+        view,
+        date: formatUrlDate(currentDate),
+        presetId: active?.id,
+        drawer: activeDrawer ?? undefined,
+      };
     }
 
     /** Applies whatever `search` validly encodes. A missing preset can't be "un-applied" (the URL
@@ -117,7 +143,8 @@ export function CalendarPage() {
       const url = fromSearch(search);
       const ui = useUIStore.getState();
       if (url.view && url.view !== ui.view) ui.setView(url.view);
-      if (url.dateValue && url.date !== formatUrlDate(ui.currentDate)) ui.setCurrentDate(url.dateValue);
+      if (url.dateValue && url.date !== formatUrlDate(ui.currentDate))
+        ui.setCurrentDate(url.dateValue);
       if (url.presetId && url.presetId !== current().presetId) {
         const preset = usePresetStore.getState().presets.find((p) => p.id === url.presetId);
         if (preset) usePresetStore.getState().applyPreset(preset.id);
@@ -135,9 +162,15 @@ export function CalendarPage() {
       if (!restoring) {
         const url = path + toSearch(next);
         switch (historyAction(last, next, window.history.state?.webcalDrawer === true)) {
-          case "push": window.history.pushState(next.drawer ? DRAWER_ENTRY : null, "", url); break;
-          case "replace": window.history.replaceState(next.drawer ? window.history.state : null, "", url); break;
-          case "back": window.history.back(); break; // its popstate restores the entry below
+          case "push":
+            window.history.pushState(next.drawer ? DRAWER_ENTRY : null, "", url);
+            break;
+          case "replace":
+            window.history.replaceState(next.drawer ? window.history.state : null, "", url);
+            break;
+          case "back":
+            window.history.back();
+            break; // its popstate restores the entry below
         }
       }
       last = next;
@@ -145,13 +178,23 @@ export function CalendarPage() {
 
     function onPopState() {
       restoring = true;
-      try { apply(window.location.search, true); } finally { restoring = false; }
+      try {
+        apply(window.location.search, true);
+      } finally {
+        restoring = false;
+      }
       last = current();
       // Canonicalize: the popped URL may lack what couldn't be restored (e.g. a preset).
       window.history.replaceState(window.history.state, "", path + toSearch(last));
     }
 
-    const unsubs = [useUIStore, usePresetStore, useConnectionStore, useEventTypeStore, useThemeStore].map((st) => st.subscribe(sync));
+    const unsubs = [
+      useUIStore,
+      usePresetStore,
+      useConnectionStore,
+      useEventTypeStore,
+      useThemeStore,
+    ].map((st) => st.subscribe(sync));
     window.addEventListener("popstate", onPopState);
     return () => {
       unsubs.forEach((unsub) => unsub());

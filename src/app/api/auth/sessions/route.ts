@@ -9,7 +9,10 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const auth = authenticate(request);
   if (!auth.ok) return auth.response;
-  return NextResponse.json({ sessions: listSessions(getAccountsDb(), auth.user.id), currentId: auth.session?.id ?? null });
+  return NextResponse.json({
+    sessions: listSessions(getAccountsDb(), auth.user.id),
+    currentId: auth.session?.id ?? null,
+  });
 }
 
 /** Revokes one of this account's device sessions: DELETE /api/auth/sessions?id=… */
@@ -17,7 +20,8 @@ export async function DELETE(request: Request) {
   const auth = authenticate(request);
   if (!auth.ok) return auth.response;
   const id = new URL(request.url).searchParams.get("id");
-  if (!id || !revokeSession(getAccountsDb(), id, auth.user.id)) return NextResponse.json({ error: "Unknown session" }, { status: 404 });
+  if (!id || !revokeSession(getAccountsDb(), id, auth.user.id))
+    return NextResponse.json({ error: "Unknown session" }, { status: 404 });
   return NextResponse.json({ ok: true });
 }
 
@@ -26,6 +30,10 @@ export async function POST(request: Request) {
   const auth = authenticate(request);
   if (!auth.ok) return auth.response;
   const body = (await request.json().catch(() => null)) as { deviceName?: unknown } | null;
-  const { token, session } = createSession(getAccountsDb(), auth.user.id, typeof body?.deviceName === "string" ? body.deviceName : "");
+  const { token, session } = createSession(
+    getAccountsDb(),
+    auth.user.id,
+    typeof body?.deviceName === "string" ? body.deviceName : "",
+  );
   return NextResponse.json({ ok: true, session, token });
 }

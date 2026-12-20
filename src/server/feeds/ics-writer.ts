@@ -62,7 +62,10 @@ export function buildEmptyCalendar(): string {
  * SourceSnapshot rows (never triggers a fetch itself — spec FR-009). Shared by the feed and the MCP
  * `preview_preset` tool so the preview can't drift from what is actually published.
  */
-export function presetEvents(db: SqliteDb, preset: Preset): Array<CalendarEvent & { typeId: string; typeLabel: string }> {
+export function presetEvents(
+  db: SqliteDb,
+  preset: Preset,
+): Array<CalendarEvent & { typeId: string; typeLabel: string }> {
   const eventTypes = getConfig(db, "eventTypes") as EventType[];
   const rules = getConfig(db, "rules") as Rule[];
   const connections = getConfig(db, "connections") as Connection[];

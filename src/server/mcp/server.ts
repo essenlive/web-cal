@@ -21,8 +21,13 @@ import { getSettings, isSection, isValidSection, putSection, SECTIONS } from "..
 import { ConnectorError, type EventPatch } from "../connectors/types";
 import type { Connection, EventType, Preset, Rule } from "../../types";
 
-const json = (value: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(value) }] });
-const error = (message: string) => ({ content: [{ type: "text" as const, text: message }], isError: true });
+const json = (value: unknown) => ({
+  content: [{ type: "text" as const, text: JSON.stringify(value) }],
+});
+const error = (message: string) => ({
+  content: [{ type: "text" as const, text: message }],
+  isError: true,
+});
 
 /** The uid a connection's connector knows an event by (client ids are "<connection>::<uid>"). */
 function uidOf(connectionId: string, id: string): string {
@@ -30,7 +35,12 @@ function uidOf(connectionId: string, id: string): string {
   return id.startsWith(prefix) ? id.slice(prefix.length) : id;
 }
 
-function writableConnector(db: SqliteDb, connectionId: string): { error: string } | { conn: Connection; connector: NonNullable<ReturnType<typeof connectorFor>> } {
+function writableConnector(
+  db: SqliteDb,
+  connectionId: string,
+):
+  | { error: string }
+  | { conn: Connection; connector: NonNullable<ReturnType<typeof connectorFor>> } {
   const conn = (getConfig(db, "connections") as Connection[]).find((c) => c.id === connectionId);
   if (!conn) return { error: "Unknown connection" };
   const connector = connectorFor(db, conn);
@@ -45,7 +55,8 @@ export function buildMcpServer(db: SqliteDb): McpServer {
     "describe_app",
     {
       title: "Comprendre l'application",
-      description: "Sémantique à connaître avant de lire ou d'écrire la configuration : règles (première correspondance), presets (true = masqué), dates, écriture. À lire en premier.",
+      description:
+        "Sémantique à connaître avant de lire ou d'écrire la configuration : règles (première correspondance), presets (true = masqué), dates, écriture. À lire en premier.",
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => ({ content: [{ type: "text" as const, text: APP_GUIDE }] }),
@@ -67,12 +78,22 @@ export function buildMcpServer(db: SqliteDb): McpServer {
     async ({ presetId, from, to }) => {
       const start = new Date(from);
       const end = new Date(to);
-      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return error("from/to doivent être des dates ISO valides.");
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()))
+        return error("from/to doivent être des dates ISO valides.");
       const preset = (getConfig(db, "presets") as Preset[]).find((p) => p.id === presetId);
       if (!preset) return error("Preset inconnu.");
       const events = presetEvents(db, preset)
         .filter((e) => new Date(e.end) >= start && new Date(e.start) <= end)
-        .map((e) => ({ id: e.id, title: e.title, start: e.start, end: e.end, allDay: e.allDay, location: e.location, type: e.typeLabel, hasNotes: !!e.notes }));
+        .map((e) => ({
+          id: e.id,
+          title: e.title,
+          start: e.start,
+          end: e.end,
+          allDay: e.allDay,
+          location: e.location,
+          type: e.typeLabel,
+          hasNotes: !!e.notes,
+        }));
       return json({ preset: preset.name, events });
     },
   );
@@ -81,7 +102,8 @@ export function buildMcpServer(db: SqliteDb): McpServer {
     "check_settings",
     {
       title: "Vérifier la cohérence de la configuration",
-      description: "Signale les règles orphelines (connexion ou type disparus), les expressions invalides, les règles jamais atteintes, les références périmées des presets et un type par défaut manquant. Ne modifie rien.",
+      description:
+        "Signale les règles orphelines (connexion ou type disparus), les expressions invalides, les règles jamais atteintes, les références périmées des presets et un type par défaut manquant. Ne modifie rien.",
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () =>
@@ -99,7 +121,8 @@ export function buildMcpServer(db: SqliteDb): McpServer {
     "get_settings",
     {
       title: "Lire la configuration",
-      description: "Connexions, règles, types d'événements (styles), thèmes et presets du compte, avec leur révision.",
+      description:
+        "Connexions, règles, types d'événements (styles), thèmes et presets du compte, avec leur révision.",
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => json(getSettings(db)),
@@ -114,9 +137,18 @@ export function buildMcpServer(db: SqliteDb): McpServer {
         "Toujours appeler get_settings juste avant pour repartir de l'état courant et de sa revision (baseRev), " +
         "sous peine d'écraser silencieusement ce qu'on ne connaissait pas.",
       inputSchema: {
-        section: z.enum(SECTIONS.filter((s) => s !== "ui") as [string, ...string[]]).describe("connections | eventTypes | rules | presets | themes"),
-        baseRev: z.number().int().describe("La revision de cette section telle que vue par le dernier get_settings."),
-        value: z.unknown().describe("La section complète (tableau pour connections/eventTypes/rules/presets, objet pour themes)."),
+        section: z
+          .enum(SECTIONS.filter((s) => s !== "ui") as [string, ...string[]])
+          .describe("connections | eventTypes | rules | presets | themes"),
+        baseRev: z
+          .number()
+          .int()
+          .describe("La revision de cette section telle que vue par le dernier get_settings."),
+        value: z
+          .unknown()
+          .describe(
+            "La section complète (tableau pour connections/eventTypes/rules/presets, objet pour themes).",
+          ),
       },
       annotations: { destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
@@ -124,7 +156,10 @@ export function buildMcpServer(db: SqliteDb): McpServer {
       if (!isSection(section) || section === "ui") return error("Section inconnue.");
       if (!isValidSection(section, value)) return error("Forme invalide pour cette section.");
       const result = putSection(db, section, baseRev, value);
-      if (!result.ok) return error(`Conflit : la section a changé depuis (revision actuelle ${result.rev}). Valeur actuelle : ${JSON.stringify(result.value)}`);
+      if (!result.ok)
+        return error(
+          `Conflit : la section a changé depuis (revision actuelle ${result.rev}). Valeur actuelle : ${JSON.stringify(result.value)}`,
+        );
       return json({ rev: result.rev });
     },
   );
@@ -133,7 +168,8 @@ export function buildMcpServer(db: SqliteDb): McpServer {
     "create_caldav_calendar",
     {
       title: "Créer un calendrier CalDAV",
-      description: "Crée un calendrier sur le serveur CalDAV d'une connexion existante et l'ajoute comme nouvelle connexion.",
+      description:
+        "Crée un calendrier sur le serveur CalDAV d'une connexion existante et l'ajoute comme nouvelle connexion.",
       inputSchema: {
         connectionId: z.string().describe("Id d'une connexion CalDAV inscriptible existante."),
         name: z.string().min(1),
@@ -143,11 +179,24 @@ export function buildMcpServer(db: SqliteDb): McpServer {
     },
     async ({ connectionId, name, color }) => {
       const endpoint = getEndpoints(db).find((e) => e.connectionId === connectionId);
-      const source = (getConfig(db, "connections") as Connection[]).find((c) => c.id === connectionId);
-      if (!endpoint || !source) return error("Cette connexion n'est pas un serveur CalDAV inscriptible.");
+      const source = (getConfig(db, "connections") as Connection[]).find(
+        (c) => c.id === connectionId,
+      );
+      if (!endpoint || !source)
+        return error("Cette connexion n'est pas un serveur CalDAV inscriptible.");
       try {
-        const created = await createCaldavConnector(endpoint).createCalendar!(name, color ?? source.color);
-        const connection = addCaldavConnection(db, { name, color: color ?? source.color, url: endpoint.url, username: endpoint.username, password: endpoint.password, calendar: created.id });
+        const created = await createCaldavConnector(endpoint).createCalendar!(
+          name,
+          color ?? source.color,
+        );
+        const connection = addCaldavConnection(db, {
+          name,
+          color: color ?? source.color,
+          url: endpoint.url,
+          username: endpoint.username,
+          password: endpoint.password,
+          calendar: created.id,
+        });
         await refreshConnection(db, connection);
         return json({ connection: { id: connection.id, name, color: color ?? source.color } });
       } catch (err) {
@@ -172,7 +221,8 @@ export function buildMcpServer(db: SqliteDb): McpServer {
     async ({ from, to, connectionId }) => {
       const start = new Date(from);
       const end = new Date(to);
-      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return error("from/to doivent être des dates ISO valides.");
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()))
+        return error("from/to doivent être des dates ISO valides.");
       return json(annotateEvents(db, listServerEvents(db, { start, end }, connectionId)));
     },
   );
@@ -181,7 +231,8 @@ export function buildMcpServer(db: SqliteDb): McpServer {
     "search_events",
     {
       title: "Rechercher des événements",
-      description: "Événements d'une plage de dates dont le titre, le lieu ou les notes contiennent le texte recherché (insensible à la casse).",
+      description:
+        "Événements d'une plage de dates dont le titre, le lieu ou les notes contiennent le texte recherché (insensible à la casse).",
       inputSchema: {
         from: z.string().describe("Date ISO de début."),
         to: z.string().describe("Date ISO de fin."),
@@ -193,11 +244,14 @@ export function buildMcpServer(db: SqliteDb): McpServer {
     async ({ from, to, query, connectionId }) => {
       const start = new Date(from);
       const end = new Date(to);
-      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return error("from/to doivent être des dates ISO valides.");
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()))
+        return error("from/to doivent être des dates ISO valides.");
       const needle = query.toLowerCase();
       const connections = listServerEvents(db, { start, end }, connectionId);
       for (const conn of Object.values(connections)) {
-        conn.events = conn.events.filter((e) => [e.title, e.location, e.notes].some((f) => f?.toLowerCase().includes(needle)));
+        conn.events = conn.events.filter((e) =>
+          [e.title, e.location, e.notes].some((f) => f?.toLowerCase().includes(needle)),
+        );
       }
       return json(annotateEvents(db, connections));
     },
@@ -216,7 +270,10 @@ export function buildMcpServer(db: SqliteDb): McpServer {
         allDay: z.boolean().optional(),
         location: z.string().optional(),
         notes: z.string().optional(),
-        calendarId: z.string().optional().describe("Sous-calendrier ciblé, si la connexion en a plusieurs."),
+        calendarId: z
+          .string()
+          .optional()
+          .describe("Sous-calendrier ciblé, si la connexion en a plusieurs."),
       },
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
@@ -225,7 +282,10 @@ export function buildMcpServer(db: SqliteDb): McpServer {
       if ("error" in target) return error(target.error);
       if (!target.connector.createEvent) return error("Cette connexion est en lecture seule.");
       try {
-        const uid = await target.connector.createEvent({ title, start, end, allDay: allDay === true, location, notes }, calendarId);
+        const uid = await target.connector.createEvent(
+          { title, start, end, allDay: allDay === true, location, notes },
+          calendarId,
+        );
         await refreshConnection(db, target.conn);
         return json({ uid });
       } catch (err) {
@@ -238,7 +298,8 @@ export function buildMcpServer(db: SqliteDb): McpServer {
     "update_event",
     {
       title: "Modifier un événement",
-      description: "Modifie un événement existant. Passer `etag` (reçu via list_events/search_events) pour détecter un changement concurrent ; un événement récurrent est refusé.",
+      description:
+        "Modifie un événement existant. Passer `etag` (reçu via list_events/search_events) pour détecter un changement concurrent ; un événement récurrent est refusé.",
       inputSchema: {
         connectionId: z.string(),
         id: z.string(),
@@ -263,7 +324,13 @@ export function buildMcpServer(db: SqliteDb): McpServer {
         await refreshConnection(db, target.conn);
         return json({ ok: true });
       } catch (err) {
-        return error(err instanceof ConnectorError ? `${err.message} (${err.status})` : err instanceof Error ? err.message : String(err));
+        return error(
+          err instanceof ConnectorError
+            ? `${err.message} (${err.status})`
+            : err instanceof Error
+              ? err.message
+              : String(err),
+        );
       }
     },
   );
@@ -272,7 +339,8 @@ export function buildMcpServer(db: SqliteDb): McpServer {
     "delete_event",
     {
       title: "Supprimer un événement",
-      description: "Supprime un événement. Passer `etag` (reçu via list_events/search_events) pour détecter un changement concurrent.",
+      description:
+        "Supprime un événement. Passer `etag` (reçu via list_events/search_events) pour détecter un changement concurrent.",
       inputSchema: {
         connectionId: z.string(),
         id: z.string(),
@@ -289,7 +357,13 @@ export function buildMcpServer(db: SqliteDb): McpServer {
         await refreshConnection(db, target.conn);
         return json({ ok: true });
       } catch (err) {
-        return error(err instanceof ConnectorError ? `${err.message} (${err.status})` : err instanceof Error ? err.message : String(err));
+        return error(
+          err instanceof ConnectorError
+            ? `${err.message} (${err.status})`
+            : err instanceof Error
+              ? err.message
+              : String(err),
+        );
       }
     },
   );

@@ -26,7 +26,12 @@ interface UserRow {
   created_at: number;
 }
 
-const toUser = (r: UserRow): User => ({ id: r.id, username: r.username, isOwner: r.is_owner === 1, createdAt: r.created_at });
+const toUser = (r: UserRow): User => ({
+  id: r.id,
+  username: r.username,
+  isOwner: r.is_owner === 1,
+  createdAt: r.created_at,
+});
 
 export function normalizeUsername(input: string): string {
   return input.trim().slice(0, 40);
@@ -37,7 +42,9 @@ export function countUsers(db: AccountsDb): number {
 }
 
 export function listUsers(db: AccountsDb): User[] {
-  return (db.prepare("SELECT * FROM users ORDER BY created_at, username").all() as UserRow[]).map(toUser);
+  return (db.prepare("SELECT * FROM users ORDER BY created_at, username").all() as UserRow[]).map(
+    toUser,
+  );
 }
 
 export function getUser(db: AccountsDb, id: string): User | null {
@@ -51,24 +58,37 @@ export function getOwner(db: AccountsDb): User | null {
 }
 
 /** Null when the username is taken. The very first account becomes the owner. */
-export function createUser(db: AccountsDb, username: string, passphrase: string, now = Date.now()): User | null {
+export function createUser(
+  db: AccountsDb,
+  username: string,
+  passphrase: string,
+  now = Date.now(),
+): User | null {
   const name = normalizeUsername(username);
   if (db.prepare("SELECT 1 FROM users WHERE username = ?").get(name)) return null;
   const id = randomUUID();
   const isOwner = countUsers(db) === 0;
-  db.prepare("INSERT INTO users (id, username, passphrase_hash, is_owner, created_at) VALUES (?, ?, ?, ?, ?)").run(id, name, hashPassphrase(passphrase), isOwner ? 1 : 0, now);
+  db.prepare(
+    "INSERT INTO users (id, username, passphrase_hash, is_owner, created_at) VALUES (?, ?, ?, ?, ?)",
+  ).run(id, name, hashPassphrase(passphrase), isOwner ? 1 : 0, now);
   return { id, username: name, isOwner, createdAt: now };
 }
 
 export function setUserPassphrase(db: AccountsDb, id: string, passphrase: string): void {
-  db.prepare("UPDATE users SET passphrase_hash = ? WHERE id = ?").run(hashPassphrase(passphrase), id);
+  db.prepare("UPDATE users SET passphrase_hash = ? WHERE id = ?").run(
+    hashPassphrase(passphrase),
+    id,
+  );
 }
 
 /**
  * The user a login names. An omitted username is accepted when there is exactly one account
  * (a single-user instance behaves as it always did).
  */
-export function findLoginUser(db: AccountsDb, username: string): (User & { passphraseHash: string }) | null {
+export function findLoginUser(
+  db: AccountsDb,
+  username: string,
+): (User & { passphraseHash: string }) | null {
   const name = normalizeUsername(username);
   const rows = name
     ? (db.prepare("SELECT * FROM users WHERE username = ?").all(name) as UserRow[])
@@ -83,17 +103,27 @@ export function checkUserPassphrase(user: { passphraseHash: string }, passphrase
 
 // ── Invitations ───────────────────────────────────────────────────────────────
 
-export function createInvitation(db: AccountsDb, createdBy: string, now = Date.now()): { code: string; expiresAt: number } {
+export function createInvitation(
+  db: AccountsDb,
+  createdBy: string,
+  now = Date.now(),
+): { code: string; expiresAt: number } {
   db.prepare("DELETE FROM invitations WHERE expires_at < ?").run(now);
   const code = randomBytes(24).toString("base64url");
   const expiresAt = now + INVITATION_TTL_MS;
-  db.prepare("INSERT INTO invitations (code_hash, expires_at, created_by) VALUES (?, ?, ?)").run(sha256(code), expiresAt, createdBy);
+  db.prepare("INSERT INTO invitations (code_hash, expires_at, created_by) VALUES (?, ?, ?)").run(
+    sha256(code),
+    expiresAt,
+    createdBy,
+  );
   return { code, expiresAt };
 }
 
 /** Consumes an invitation (single use). False if unknown, used or expired. */
 export function redeemInvitation(db: AccountsDb, code: string, now = Date.now()): boolean {
-  const row = db.prepare("SELECT expires_at FROM invitations WHERE code_hash = ?").get(sha256(code)) as { expires_at: number } | undefined;
+  const row = db
+    .prepare("SELECT expires_at FROM invitations WHERE code_hash = ?")
+    .get(sha256(code)) as { expires_at: number } | undefined;
   if (!row) return false;
   db.prepare("DELETE FROM invitations WHERE code_hash = ?").run(sha256(code));
   return row.expires_at >= now;
@@ -127,7 +157,8 @@ export function deleteUser(db: AccountsDb, user: User): boolean {
   if (user.isOwner) return false;
   userDbs.get(user.id)?.close();
   userDbs.delete(user.id);
-  for (const suffix of ["", "-wal", "-shm"]) fs.rmSync(path.join(usersDir(), `${user.id}.sqlite${suffix}`), { force: true });
+  for (const suffix of ["", "-wal", "-shm"])
+    fs.rmSync(path.join(usersDir(), `${user.id}.sqlite${suffix}`), { force: true });
   return db.prepare("DELETE FROM users WHERE id = ?").run(user.id).changes > 0;
 }
 

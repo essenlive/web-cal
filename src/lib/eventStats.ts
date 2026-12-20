@@ -1,6 +1,15 @@
 import {
-  differenceInMinutes, startOfDay, startOfWeek, startOfMonth, startOfYear,
-  addDays, addWeeks, addMonths, addYears, format, parseISO,
+  differenceInMinutes,
+  startOfDay,
+  startOfWeek,
+  startOfMonth,
+  startOfYear,
+  addDays,
+  addWeeks,
+  addMonths,
+  addYears,
+  format,
+  parseISO,
 } from "date-fns";
 import { fr } from "date-fns/locale";
 import type { CalendarEvent } from "../types";
@@ -49,25 +58,37 @@ export function overlapsRange(event: CalendarEvent, from: Date, to: Date): boole
 
 function bucketStart(date: Date, granularity: BucketGranularity): Date {
   switch (granularity) {
-    case "day": return startOfDay(date);
-    case "week": return startOfWeek(date, { weekStartsOn: 1 });
-    case "month": return startOfMonth(date);
-    case "year": return startOfYear(date);
+    case "day":
+      return startOfDay(date);
+    case "week":
+      return startOfWeek(date, { weekStartsOn: 1 });
+    case "month":
+      return startOfMonth(date);
+    case "year":
+      return startOfYear(date);
   }
 }
 
 function bucketStep(date: Date, granularity: BucketGranularity): Date {
   switch (granularity) {
-    case "day": return addDays(date, 1);
-    case "week": return addWeeks(date, 1);
-    case "month": return addMonths(date, 1);
-    case "year": return addYears(date, 1);
+    case "day":
+      return addDays(date, 1);
+    case "week":
+      return addWeeks(date, 1);
+    case "month":
+      return addMonths(date, 1);
+    case "year":
+      return addYears(date, 1);
   }
 }
 
 function bucketKey(date: Date, granularity: BucketGranularity): string {
   const start = bucketStart(date, granularity);
-  return granularity === "year" ? format(start, "yyyy") : granularity === "month" ? format(start, "yyyy-MM") : start.toISOString().slice(0, 10);
+  return granularity === "year"
+    ? format(start, "yyyy")
+    : granularity === "month"
+      ? format(start, "yyyy-MM")
+      : start.toISOString().slice(0, 10);
 }
 
 /** Short display label for a bucket key, e.g. "14 sept.", "sept. 2026", "2026". */
@@ -88,7 +109,12 @@ export function bucketLabel(key: string, granularity: BucketGranularity): string
  * across every bucket it touches, so a bucket's minutes and totalMinutes always add up exactly —
  * a stacked chart's bars will always sum to the table's "Total" column.
  */
-export function aggregateRangeStats(events: CalendarEvent[], granularity: BucketGranularity, from: Date, to: Date): RangeStats {
+export function aggregateRangeStats(
+  events: CalendarEvent[],
+  granularity: BucketGranularity,
+  from: Date,
+  to: Date,
+): RangeStats {
   const days = new Set<string>();
   const bucketMinutes = new Map<string, number>();
   const bucketAllDay = new Map<string, number>();
@@ -170,5 +196,5 @@ export function formatHours(totalMinutes: number): string {
   const hours = totalMinutes / 60;
   if (hours === 0) return "0h";
   if (hours >= 10) return `${Math.round(hours)}h`;
-  return `${(Math.round(hours * 10) / 10)}`.replace(".", ",") + "h";
+  return `${Math.round(hours * 10) / 10}`.replace(".", ",") + "h";
 }

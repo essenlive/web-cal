@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { buildEventPatch } from "./EventEditDialog";
 
-const base = { title: " Réunion ", allDay: false, start: "2026-12-01T09:00", end: "2026-12-01T10:00", startDay: "2026-12-01", endDay: "2026-12-02", location: " ", notes: "n" };
+const base = {
+  title: " Réunion ",
+  allDay: false,
+  start: "2026-12-01T09:00",
+  end: "2026-12-01T10:00",
+  startDay: "2026-12-01",
+  endDay: "2026-12-02",
+  location: " ",
+  notes: "n",
+};
 
 describe("buildEventPatch", () => {
   it("trims, clears empty location and keeps notes", () => {

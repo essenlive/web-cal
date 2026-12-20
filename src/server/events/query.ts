@@ -24,7 +24,9 @@ export function listServerEvents(
   range: { start: Date; end: Date },
   connectionId?: string,
 ): Record<string, ServerConnectionEvents> {
-  const connections = (getConfig(db, "connections") as Connection[]).filter((c) => !connectionId || c.id === connectionId);
+  const connections = (getConfig(db, "connections") as Connection[]).filter(
+    (c) => !connectionId || c.id === connectionId,
+  );
   const writableIds = new Set(getEndpoints(db).map((e) => e.connectionId));
   const result: Record<string, ServerConnectionEvents> = {};
 

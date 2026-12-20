@@ -1,8 +1,22 @@
 import { describe, it, expect } from "vitest";
 import { openAccountsDb } from "../../src/server/accounts/db";
-import { createUser, findLoginUser, checkUserPassphrase, createInvitation, redeemInvitation, INVITATION_TTL_MS, getOwner, countUsers } from "../../src/server/accounts/users";
+import {
+  createUser,
+  findLoginUser,
+  checkUserPassphrase,
+  createInvitation,
+  redeemInvitation,
+  INVITATION_TTL_MS,
+  getOwner,
+  countUsers,
+} from "../../src/server/accounts/users";
 import { hashPassphrase, verifyPassphraseHash } from "../../src/server/auth/passphrase";
-import { createSession, findSession, listSessions, revokeSession } from "../../src/server/auth/sessions";
+import {
+  createSession,
+  findSession,
+  listSessions,
+  revokeSession,
+} from "../../src/server/auth/sessions";
 import { clearFailures, isLockedOut, recordFailure } from "../../src/server/auth/rate-limit";
 
 describe("passphrase", () => {
@@ -77,7 +91,9 @@ describe("sessions", () => {
     const db = openAccountsDb(":memory:");
     const u = createUser(db, "Quentin", "first passphrase")!;
     const { token } = createSession(db, u.id, "d");
-    const rows = db.prepare("SELECT token_hash FROM sessions").all() as Array<{ token_hash: string }>;
+    const rows = db.prepare("SELECT token_hash FROM sessions").all() as Array<{
+      token_hash: string;
+    }>;
     expect(rows[0].token_hash).not.toBe(token);
     expect(rows[0].token_hash).toHaveLength(64);
   });

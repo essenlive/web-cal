@@ -3,7 +3,16 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { addMonths, endOfDay, format, parseISO, subMonths } from "date-fns";
 import { fr } from "date-fns/locale";
-import { ArrowDown, ArrowUp, ChevronDown, Loader2, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  Loader2,
+  MapPin,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { useConnectionStore, useEventTypeStore, useUIStore } from "../../store";
 import { useResolvedEvents } from "../../hooks/useResolvedEvents";
 import { useSourceSync, windowAround } from "../../context/DataProviderContext";
@@ -11,7 +20,14 @@ import { getBadgeContent } from "./EventChip";
 import { EventDetail } from "./EventDetail";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "../ui/command";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "../ui/command";
 import { DateRangePicker } from "../ui/date-range-picker";
 import { getIconEl } from "../../lib/icons";
 import { cn } from "../../lib/utils";
@@ -29,7 +45,8 @@ const OPEN_RANGE_MONTHS = 6;
 function sortByRelevance(events: CalendarEvent[]): CalendarEvent[] {
   const now = Date.now();
   return [...events].sort(
-    (a, b) => Math.abs(parseISO(a.start).getTime() - now) - Math.abs(parseISO(b.start).getTime() - now)
+    (a, b) =>
+      Math.abs(parseISO(a.start).getTime() - now) - Math.abs(parseISO(b.start).getTime() - now),
   );
 }
 
@@ -137,10 +154,17 @@ export function EventSearch() {
     const q = query.trim().toLocaleLowerCase("fr");
     const rangeEnd = dateTo ? endOfDay(dateTo) : null;
     return visibleEvents.filter((e) => {
-      if (q && !(e.title.toLocaleLowerCase("fr").includes(q) || e.location?.toLocaleLowerCase("fr").includes(q))) {
+      if (
+        q &&
+        !(
+          e.title.toLocaleLowerCase("fr").includes(q) ||
+          e.location?.toLocaleLowerCase("fr").includes(q)
+        )
+      ) {
         return false;
       }
-      if (selectedTypeIds.size > 0 && !selectedTypeIds.has(resolved.get(e.id)?.type.id ?? "")) return false;
+      if (selectedTypeIds.size > 0 && !selectedTypeIds.has(resolved.get(e.id)?.type.id ?? ""))
+        return false;
       if (selectedSourceIds.size > 0 && !selectedSourceIds.has(e.calendarId)) return false;
       if (dateFrom && parseISO(e.end) < dateFrom) return false;
       if (rangeEnd && parseISO(e.start) > rangeEnd) return false;
@@ -166,7 +190,7 @@ export function EventSearch() {
       const base = windowAround(center);
       await loadRange(
         dir === "prev" ? subMonths(base.start, nextBack) : base.start,
-        dir === "next" ? addMonths(base.end, nextForward) : base.end
+        dir === "next" ? addMonths(base.end, nextForward) : base.end,
       );
       setExtraBack(nextBack);
       setExtraForward(nextForward);
@@ -211,7 +235,10 @@ export function EventSearch() {
             <DialogTitle>Rechercher un événement</DialogTitle>
             <DialogDescription>Recherchez parmi les événements déjà chargés.</DialogDescription>
           </DialogHeader>
-          <Command shouldFilter={false} className="flex min-h-0 flex-1 w-full flex-col overflow-hidden bg-popover text-popover-foreground">
+          <Command
+            shouldFilter={false}
+            className="flex min-h-0 flex-1 w-full flex-col overflow-hidden bg-popover text-popover-foreground"
+          >
             <CommandInput
               value={query}
               onValueChange={setQuery}
@@ -227,7 +254,10 @@ export function EventSearch() {
                 <SlidersHorizontal size={12} />
                 Filtres
                 {hasActiveFilters && <span className="size-1.5 rounded-full bg-primary" />}
-                <ChevronDown size={12} className={cn("transition-transform", filtersOpen && "rotate-180")} />
+                <ChevronDown
+                  size={12}
+                  className={cn("transition-transform", filtersOpen && "rotate-180")}
+                />
               </button>
               {rangeLoading && <Loader2 size={12} className="animate-spin" />}
               {hasActiveFilters && (
@@ -262,7 +292,7 @@ export function EventSearch() {
                             "flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] transition-colors",
                             active
                               ? "border-transparent text-white"
-                              : "border-border text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                              : "border-border text-muted-foreground hover:text-foreground hover:bg-muted/40",
                           )}
                           style={active ? { backgroundColor: t.color } : undefined}
                         >
@@ -287,7 +317,7 @@ export function EventSearch() {
                             "flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] transition-colors",
                             active
                               ? "border-transparent text-white"
-                              : "border-border text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                              : "border-border text-muted-foreground hover:text-foreground hover:bg-muted/40",
                           )}
                           style={active ? { backgroundColor: c.color } : undefined}
                         >
@@ -308,7 +338,10 @@ export function EventSearch() {
                   <DateRangePicker
                     from={dateFrom}
                     to={dateTo}
-                    onChange={(range) => { setDateFrom(range.from); setDateTo(range.to); }}
+                    onChange={(range) => {
+                      setDateFrom(range.from);
+                      setDateTo(range.to);
+                    }}
                     placeholder={["À partir du", "Jusqu'au"]}
                   />
                 </div>
@@ -317,38 +350,48 @@ export function EventSearch() {
             <CommandList className="max-h-none flex-1 min-h-0">
               <CommandEmpty>Aucun événement trouvé.</CommandEmpty>
               <CommandGroup heading="Événements">
-              {results.map((e) => {
-                const start = parseISO(e.start);
-                const end = parseISO(e.end);
-                const type = resolved.get(e.id)?.type;
-                return (
-                  <CommandItem key={e.id} value={e.id} onSelect={() => selectEvent(e)} className="gap-2">
-                    <div
-                      className="flex items-center justify-center size-6 rounded-full shrink-0"
-                      style={{ backgroundColor: type?.color ?? "#6366f1" }}
+                {results.map((e) => {
+                  const start = parseISO(e.start);
+                  const end = parseISO(e.end);
+                  const type = resolved.get(e.id)?.type;
+                  return (
+                    <CommandItem
+                      key={e.id}
+                      value={e.id}
+                      onSelect={() => selectEvent(e)}
+                      className="gap-2"
                     >
-                      {getBadgeContent(type, e.title, 12)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-foreground">{e.title}</div>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span className="capitalize">{format(start, "EEE d MMM yyyy", { locale: fr })}</span>
-                        {!e.allDay && (
-                          <span>
-                            {format(start, use24h ? "HH:mm" : "h:mm a")} – {format(end, use24h ? "HH:mm" : "h:mm a")}
-                          </span>
-                        )}
-                        {e.location && (
-                          <span className="flex items-center gap-1 truncate">
-                            <MapPin size={10} className="shrink-0" />
-                            <span className="truncate">{e.location}</span>
-                          </span>
-                        )}
+                      <div
+                        className="flex items-center justify-center size-6 rounded-full shrink-0"
+                        style={{ backgroundColor: type?.color ?? "#6366f1" }}
+                      >
+                        {getBadgeContent(type, e.title, 12)}
                       </div>
-                    </div>
-                  </CommandItem>
-                );
-              })}
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-medium text-foreground">
+                          {e.title}
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <span className="capitalize">
+                            {format(start, "EEE d MMM yyyy", { locale: fr })}
+                          </span>
+                          {!e.allDay && (
+                            <span>
+                              {format(start, use24h ? "HH:mm" : "h:mm a")} –{" "}
+                              {format(end, use24h ? "HH:mm" : "h:mm a")}
+                            </span>
+                          )}
+                          {e.location && (
+                            <span className="flex items-center gap-1 truncate">
+                              <MapPin size={10} className="shrink-0" />
+                              <span className="truncate">{e.location}</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </CommandItem>
+                  );
+                })}
               </CommandGroup>
             </CommandList>
 
@@ -360,7 +403,11 @@ export function EventSearch() {
                 disabled={loadingDir !== null}
                 className="text-xs text-muted-foreground"
               >
-                {loadingDir === "prev" ? <Loader2 size={12} className="animate-spin" /> : <ArrowUp size={12} />}
+                {loadingDir === "prev" ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <ArrowUp size={12} />
+                )}
                 Événements précédents
               </Button>
               <Button
@@ -371,14 +418,20 @@ export function EventSearch() {
                 className="text-xs text-muted-foreground"
               >
                 Événements suivants
-                {loadingDir === "next" ? <Loader2 size={12} className="animate-spin" /> : <ArrowDown size={12} />}
+                {loadingDir === "next" ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <ArrowDown size={12} />
+                )}
               </Button>
             </div>
           </Command>
         </DialogContent>
       </Dialog>
 
-      {selectedEvent && <EventDetail event={selectedEvent} onClose={() => setSelectedEvent(null)} />}
+      {selectedEvent && (
+        <EventDetail event={selectedEvent} onClose={() => setSelectedEvent(null)} />
+      )}
     </>
   );
 }

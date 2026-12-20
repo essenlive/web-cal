@@ -10,7 +10,11 @@ import { useState } from "react";
 import { format } from "date-fns";
 import { RefreshCw } from "lucide-react";
 import { useConnectionStore } from "../../store";
-import { useConnectionStatusMap, useConnectionSyncMeta, useSourceSync } from "../../context/DataProviderContext";
+import {
+  useConnectionStatusMap,
+  useConnectionSyncMeta,
+  useSourceSync,
+} from "../../context/DataProviderContext";
 import { useDragReorder } from "../../hooks/useDragReorder";
 import { ItemBadge } from "../sidebar/ItemRow";
 import { connectionStatusDetail, statusColor } from "../../lib/connection-status";
@@ -22,14 +26,20 @@ import { ActionButton } from "../ui/action-button";
 import { SimpleTooltip } from "../ui/tooltip";
 import type { Connection } from "../../types";
 
-export function ConnectionsPanel({ initialEditId, openCreate }: { initialEditId?: string; openCreate?: boolean } = {}) {
-  const { connections, addConnection, updateConnection, removeConnection, reorderConnection } = useConnectionStore();
+export function ConnectionsPanel({
+  initialEditId,
+  openCreate,
+}: { initialEditId?: string; openCreate?: boolean } = {}) {
+  const { connections, addConnection, updateConnection, removeConnection, reorderConnection } =
+    useConnectionStore();
   const statusMap = useConnectionStatusMap();
   const syncMeta = useConnectionSyncMeta();
   const { refresh, lastUpdated } = useSourceSync();
   const { getDragProps } = useDragReorder(connections, (c) => c.id, reorderConnection);
 
-  const initialConn = initialEditId ? connections.find((c) => c.id === initialEditId) ?? null : null;
+  const initialConn = initialEditId
+    ? (connections.find((c) => c.id === initialEditId) ?? null)
+    : null;
   const [formOpen, setFormOpen] = useState(!!initialConn || !!openCreate);
   const [editingConn, setEditingConn] = useState<Connection | null>(initialConn);
 
@@ -46,7 +56,14 @@ export function ConnectionsPanel({ initialEditId, openCreate }: { initialEditId?
         existingColors={connections.map((c) => c.color)}
         onAdd={addConnection}
         onUpdate={updateConnection}
-        onDelete={editingConn ? () => { removeConnection(editingConn.id); back(); } : undefined}
+        onDelete={
+          editingConn
+            ? () => {
+                removeConnection(editingConn.id);
+                back();
+              }
+            : undefined
+        }
         onClose={back}
       />
     );
@@ -58,7 +75,8 @@ export function ConnectionsPanel({ initialEditId, openCreate }: { initialEditId?
         title="Sources"
         description={
           <>
-            Les sources sont des liens webcal ou des calendriers CalDAV. Vous pouvez ajouter vos propres liens ou des liens de calendrier publics (jours fériés...).
+            Les sources sont des liens webcal ou des calendriers CalDAV. Vous pouvez ajouter vos
+            propres liens ou des liens de calendrier publics (jours fériés...).
             <br />
             {lastUpdated ? `Actualisé à ${format(lastUpdated, "HH:mm")}.` : "Chargement…"}
           </>
@@ -79,25 +97,45 @@ export function ConnectionsPanel({ initialEditId, openCreate }: { initialEditId?
         }
       />
       <div className="space-y-1.5 px-4 pb-4">
-        {connections.length === 0 && <p className="text-xs text-muted-foreground">Aucune source.</p>}
+        {connections.length === 0 && (
+          <p className="text-xs text-muted-foreground">Aucune source.</p>
+        )}
         {connections.map((c, index) => (
           <DrawerItemRow
             key={c.id}
             badge={<ItemBadge color={c.color}>{c.name.trim().charAt(0).toUpperCase()}</ItemBadge>}
             name={c.name}
             state={
-              <SimpleTooltip label={connectionStatusDetail(statusMap[c.id] ?? "unchecked", syncMeta[c.id])}>
-                <span className={`size-1.5 rounded-full shrink-0 ${statusColor(statusMap[c.id] ?? "unchecked")}`} />
+              <SimpleTooltip
+                label={connectionStatusDetail(statusMap[c.id] ?? "unchecked", syncMeta[c.id])}
+              >
+                <span
+                  className={`size-1.5 rounded-full shrink-0 ${statusColor(statusMap[c.id] ?? "unchecked")}`}
+                />
               </SimpleTooltip>
             }
-            onEdit={() => { setEditingConn(c); setFormOpen(true); }}
-            onDuplicate={() => { const { id, ...rest } = c; addConnection({ ...rest, name: `${rest.name} (copie)` } as Omit<Connection, "id">); }}
+            onEdit={() => {
+              setEditingConn(c);
+              setFormOpen(true);
+            }}
+            onDuplicate={() => {
+              const { id, ...rest } = c;
+              addConnection({ ...rest, name: `${rest.name} (copie)` } as Omit<Connection, "id">);
+            }}
             onDelete={() => removeConnection(c.id)}
             dragProps={getDragProps(index)}
           />
         ))}
-        <AddItemButton label="Nouvelle source" onClick={() => { setEditingConn(null); setFormOpen(true); }} />
-        <div className="pt-3"><CaldavPanel /></div>
+        <AddItemButton
+          label="Nouvelle source"
+          onClick={() => {
+            setEditingConn(null);
+            setFormOpen(true);
+          }}
+        />
+        <div className="pt-3">
+          <CaldavPanel />
+        </div>
       </div>
     </>
   );

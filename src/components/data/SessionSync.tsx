@@ -28,7 +28,8 @@ export function SessionSync() {
         void refresh();
       }
       // A revoked bearer: forget it, so this device stops presenting a dead session.
-      if (sessionToken && status.enabled && !status.authenticated) useServerStore.getState().setSessionToken("");
+      if (sessionToken && status.enabled && !status.authenticated)
+        useServerStore.getState().setSessionToken("");
     });
     return () => {
       cancelled = true;
@@ -46,7 +47,9 @@ export function SessionSync() {
       if (changed.includes("connections")) void refresh();
       await pushDirty(backend);
       if (cancelled) return;
-      stop = watchLocalChanges(backend, () => toast.info("Réglages modifiés ailleurs : la version du serveur a été appliquée."));
+      stop = watchLocalChanges(backend, () =>
+        toast.info("Réglages modifiés ailleurs : la version du serveur a été appliquée."),
+      );
     })();
     return () => {
       cancelled = true;

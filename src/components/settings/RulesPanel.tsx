@@ -6,7 +6,13 @@ import { DrawerItemRow, AddItemButton } from "./DrawerItemRow";
 import { RuleEditRow, useSourceRule } from "./RuleEditRow";
 import { useFilteredRuleDragReorder } from "./EventTypeForm";
 import { PanelHeader, InlineLink } from "./PanelHeader";
-import { useUIStore, useRuleStore, useEventTypeStore, useConnectionStore, useEventsStore } from "../../store";
+import {
+  useUIStore,
+  useRuleStore,
+  useEventTypeStore,
+  useConnectionStore,
+  useEventsStore,
+} from "../../store";
 import { getIconEl } from "../../lib/icons";
 import { describeMatch } from "../../lib/rules";
 
@@ -50,24 +56,35 @@ export function RulesPanel(_props: { initialEditRuleId?: string; openCreate?: bo
         description={
           <>
             C&apos;est ici que l&apos;on définit les règles qui déterminent quel{" "}
-            <InlineLink onClick={() => openDrawer("eventType")}>type</InlineLink>{" "}
-            d&apos;affichage chaque événement doit utiliser. Les règles peuvent s&apos;appliquer à une source ou à un texte dans le titre. Elles
-            s&apos;appliquent par ordre de priorité, de haut en bas — glissez une règle pour changer sa priorité,
-            source comme texte. Si aucune règle ne s&apos;applique, le style par
-            défaut est actuellement —{" "}
-            <InlineLink onClick={() => openDrawer("eventType", defaultType.id)}>{defaultType.label}</InlineLink>.
+            <InlineLink onClick={() => openDrawer("eventType")}>type</InlineLink> d&apos;affichage
+            chaque événement doit utiliser. Les règles peuvent s&apos;appliquer à une source ou à un
+            texte dans le titre. Elles s&apos;appliquent par ordre de priorité, de haut en bas —
+            glissez une règle pour changer sa priorité, source comme texte. Si aucune règle ne
+            s&apos;applique, le style par défaut est actuellement —{" "}
+            <InlineLink onClick={() => openDrawer("eventType", defaultType.id)}>
+              {defaultType.label}
+            </InlineLink>
+            .
           </>
         }
       />
 
-      {connections.map((c) => <EnsureSourceRule key={c.id} connectionId={c.id} />)}
+      {connections.map((c) => (
+        <EnsureSourceRule key={c.id} connectionId={c.id} />
+      ))}
 
       <div className="space-y-4 px-4 pb-4">
         <div className="space-y-1.5">
           {orderedRules.map((rule, index) => {
             const duplicate =
               rule.matchType === "name"
-                ? () => addRule({ matchType: rule.matchType, matchValue: rule.matchValue, displayTypeId: rule.displayTypeId, enabled: rule.enabled })
+                ? () =>
+                    addRule({
+                      matchType: rule.matchType,
+                      matchValue: rule.matchValue,
+                      displayTypeId: rule.displayTypeId,
+                      enabled: rule.enabled,
+                    })
                 : undefined;
             return (
               <RuleEditRow
@@ -82,7 +99,9 @@ export function RulesPanel(_props: { initialEditRuleId?: string; openCreate?: bo
           })}
           <AddItemButton
             label="Nouvelle règle de texte"
-            onClick={() => addRule({ matchType: "name", matchValue: "", displayTypeId: defaultType.id })}
+            onClick={() =>
+              addRule({ matchType: "name", matchValue: "", displayTypeId: defaultType.id })
+            }
           />
         </div>
 
@@ -94,9 +113,15 @@ export function RulesPanel(_props: { initialEditRuleId?: string; openCreate?: bo
                 <DrawerItemRow
                   key={rule.id}
                   badge={
-                    getType(rule.displayTypeId)
-                      ? <ItemBadge color={getType(rule.displayTypeId)!.color}>{getIconEl(getType(rule.displayTypeId)!.icon, 10, "#fff")}</ItemBadge>
-                      : <ItemBadge color="#ef4444"><AlertTriangle size={10} color="#fff" /></ItemBadge>
+                    getType(rule.displayTypeId) ? (
+                      <ItemBadge color={getType(rule.displayTypeId)!.color}>
+                        {getIconEl(getType(rule.displayTypeId)!.icon, 10, "#fff")}
+                      </ItemBadge>
+                    ) : (
+                      <ItemBadge color="#ef4444">
+                        <AlertTriangle size={10} color="#fff" />
+                      </ItemBadge>
+                    )
                   }
                   name={describeMatch(rule, getEventTitle, getConnectionName)}
                   tag={
