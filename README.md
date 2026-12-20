@@ -2,7 +2,7 @@
 
 A personal calendar app built with Next.js + TypeScript. Merges events from multiple ICS/WebCal feeds (or local demo data) into one calendar, with per-event-type visual customisation, rule-based styling, quick-hide, and per-user themes.
 
-It needs a self-hosted server (set `ADMIN_TOKEN`); the browser keeps only a local copy of the settings in `localStorage`. The server: the server aggregates sources, serves one `.ics` feed per preset, keeps settings as the source of truth, writes events to CalDAV (e.g. Radicale) and hosts accounts created by invitation, each with its own data. Any client can point at it through a server address.
+It needs a self-hosted server (set `ADMIN_TOKEN`); the browser keeps only a local copy of the settings in `localStorage`. The server aggregates sources, serves one `.ics` feed per preset, keeps settings as the source of truth, writes events to CalDAV (e.g. Radicale) and hosts accounts created by invitation, each with its own data.
 
 The UI reads what the server can do rather than asking for a mode. Deployment: [docs/deploy/cal.essenlive.me.md](docs/deploy/cal.essenlive.me.md) (image `ghcr.io/essenlive/web-cal`, `docker-compose.yml`, `.env.example`).
 

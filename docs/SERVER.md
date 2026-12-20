@@ -63,8 +63,6 @@ Auth column: **none** = public; **session** = a signed-in account (bearer token 
 | `/api/feed/[token]` | GET | opaque token | The preset as `.ics`. Token looked up across accounts, serves only its own preset. |
 | `/api/admin/import` | POST | admin | Import a settings export (+ optional `endpoints`) into the owner's data, returns feed URLs. |
 
-`/api/*` answers cross-origin only for origins in `CORS_ORIGINS` ([proxy.ts](../src/proxy.ts)).
-
 ## Data
 
 Three kinds of SQLite files, all next to each other on the `/data` volume.
@@ -98,12 +96,12 @@ CalDAV passwords are stored inside the settings/endpoint records encrypted with 
 | Feed URL holder | One preset's events as `.ics` | Anything else; revoking = regenerate the token. |
 | Stolen unlocked device | What the browser holds, including the server session token | Be silently permanent: revoke the device in Données › Compte. |
 
-Other protections: login is rate-limited per address and per username (5 failures / 10 min, in memory, so a restart resets it); passphrases are stored as salted scrypt hashes; sessions are stored as sha256 and revocable; cross-origin calls are opt-in and never carry credentials implicitly; CalDAV targets are restricted by `CALDAV_ALLOWED_HOSTS` for non-owners so a user cannot make the server probe its internal network.
+Other protections: login is rate-limited per address and per username (5 failures / 10 min, in memory, so a restart resets it); passphrases are stored as salted scrypt hashes; sessions are stored as sha256 and revocable; CalDAV targets are restricted by `CALDAV_ALLOWED_HOSTS` for non-owners so a user cannot make the server probe its internal network.
 
 Known limits: the rate limiter is per-process memory (single instance only).
 
 ## Testing
 
-- `npm test` runs vitest: unit tests for the client API (jsdom), and `tests/server/*` for auth, accounts, isolation, legacy migration, CORS, settings revisions, rules, feeds and the scheduler, each on a temporary SQLite file.
+- `npm test` runs vitest: unit tests for the client API (jsdom), and `tests/server/*` for auth, accounts, isolation, legacy migration, settings revisions, rules, feeds and the scheduler, each on a temporary SQLite file.
 - `tests/server/caldav.integration.test.ts` needs a real CalDAV server and is skipped otherwise: start a local Radicale (the tests use the user `tester` and a `work` calendar) and run `CALDAV_TEST_URL=<its URL> npm test`.
 - There is no committed browser (e2e) suite. The accounts and CalDAV flows were verified by hand in a browser against `next dev` and a real Radicale; turning that into a Playwright suite is listed in [TODO.md](../TODO.md).

@@ -9,7 +9,7 @@ import { useConnectionStore, useServerStore } from "../../store";
 import { CaldavPanel } from "./CaldavPanel";
 import { useSourceSync } from "../../context/DataProviderContext";
 import { BackendError, ServerBackend } from "../../lib/backend";
-import { defaultDeviceName, fetchServerStatus, normalizeServerUrl, serverHeaders, type ServerStatus } from "../../lib/server-api";
+import { defaultDeviceName, fetchServerStatus, serverHeaders, type ServerStatus } from "../../lib/server-api";
 
 type Detection = "checking" | "available" | "absent";
 interface ServerSource {
@@ -70,15 +70,13 @@ const formatDate = (ms: number) => new Date(ms).toLocaleDateString("fr-FR", { da
  * already-connected device) and keeps a bearer session that never expires until revoked.
  */
 export function ServerTab() {
-  const { serverUrl, setServerUrl, sessionToken, setSessionToken, session, setSession, username, setUsername } = useServerStore();
+  const { serverUrl, sessionToken, setSessionToken, session, setSession, username, setUsername } = useServerStore();
   const token = sessionToken;
   const base = serverUrl;
   const { refresh } = useSourceSync();
   const { addConnection } = useConnectionStore();
   const [status, setStatus] = useState<ServerStatus | null | "checking">("checking");
   const [draft, setDraft] = useState("");
-  const [urlDraft, setUrlDraft] = useState(serverUrl);
-  const [urlError, setUrlError] = useState<string | null>(null);
   const [usernameDraft, setUsernameDraft] = useState(username);
   const [passphrase, setPassphrase] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -112,22 +110,6 @@ export function ServerTab() {
       cancelled = true;
     };
   }, []);
-
-  async function applyUrl() {
-    const normalized = normalizeServerUrl(urlDraft);
-    if (normalized === null) return setUrlError("Adresse invalide : attendu http(s)://hôte.");
-    setUrlError(null);
-    if (normalized !== serverUrl) {
-      setServerUrl(normalized);
-      setTest({ phase: "idle" });
-      setDevices(null);
-      }
-    setUrlDraft(normalized);
-    setStatus("checking");
-    const next = await loadStatus();
-    if (!next) setUrlError("Serveur injoignable (adresse, CORS_ORIGINS côté serveur, ou contenu mixte http/https).");
-    void refresh();
-  }
 
   function addMissing(missing: ServerSource[]) {
     for (const m of missing) addConnection({ type: "webcal", id: m.id, name: m.name, color: m.color, url: "", serverOnly: true } as Parameters<typeof addConnection>[0] & { url: string });
@@ -266,28 +248,8 @@ export function ServerTab() {
   return (
     <div className="space-y-4 max-w-lg">
       <p className="text-sm text-muted-foreground">
-        Connecte cette application à un serveur Overcal : celui qui sert cette page, ou n&rsquo;importe quel autre. Tes calendriers sont alors lus depuis ses données déjà agrégées.
+        Connecte cet appareil au serveur Overcal qui sert cette page. Tes calendriers sont alors lus depuis ses données déjà agrégées.
       </p>
-
-      <div className="space-y-1">
-        <label className="block text-sm font-medium" htmlFor="server-url">Adresse du serveur</label>
-        <div className="flex gap-2">
-          <Input
-            id="server-url"
-            inputMode="url"
-            autoComplete="off"
-            value={urlDraft}
-            onChange={(e) => setUrlDraft(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && void applyUrl()}
-            placeholder="vide = ce site, ou https://cal.exemple.fr"
-          />
-          <Button variant="outline" onClick={() => void applyUrl()}>Vérifier</Button>
-        </div>
-        {urlError && <p className="text-sm text-destructive flex items-center gap-2"><AlertCircle className="size-4" /> {urlError}</p>}
-        {urlDraft.trim() && urlDraft.trim().startsWith("http:") && typeof window !== "undefined" && window.location.protocol === "https:" && (
-          <p className="text-xs text-muted-foreground">Une page https ne peut pas joindre un serveur http : utilise une adresse https.</p>
-        )}
-      </div>
 
       {detection === "checking" && (
         <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="size-4 animate-spin" /> Recherche du serveur…</p>

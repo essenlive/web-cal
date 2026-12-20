@@ -35,10 +35,7 @@ cal.essenlive.me {
 | `WEBCAL_SERVER_DB_PATH` | Base du propriétaire (`/data/webcal-server.sqlite` dans l'image). |
 | `WEBCAL_ACCOUNTS_DB_PATH`, `WEBCAL_USERS_DIR` | Base des comptes et dossier des bases par compte ; à garder sur le même volume. |
 | `AGGREGATION_INTERVAL_MS` | Cadence d'agrégation (5 min par défaut). |
-| `CORS_ORIGINS` | Origines autorisées à appeler `/api/*` depuis un autre site (ex. le client sur Netlify). Vide = même origine. |
 | `CALDAV_ALLOWED_HOSTS` | Hôtes CalDAV utilisables par les comptes non propriétaires (ex. `radicale`). Vide = propriétaire seul. |
-
-Le relais de synchronisation P2P est disponible même sans `ADMIN_TOKEN`. Pour qu'un client sans serveur (ex. hébergé sur Netlify) s'en serve, ajouter son origine à `CORS_ORIGINS`.
 
 ## CalDAV (Radicale)
 
