@@ -5,8 +5,7 @@ import { useServerStore } from "../store/server";
 import { fetchServerStatus, NO_CAPABILITIES, type Capabilities, type ServerStatus } from "./server-api";
 
 /**
- * What the server this browser points at can do. Components test a capability, never a "mode":
- * a server that only offers the P2P relay and a full server are the same code path.
+ * What the server this browser points at can do. Components test a capability, never a "mode".
  * `status` is null until the first answer, or when no server answers at that address.
  */
 export function useServerCapabilities(): { status: ServerStatus | null; capabilities: Capabilities; loading: boolean } {

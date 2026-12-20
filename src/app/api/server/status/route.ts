@@ -5,9 +5,9 @@ import { currentSession } from "../../../../server/auth";
 
 export const dynamic = "force-dynamic";
 
-/** What this deployment offers. The relay needs no configuration; the rest needs server mode (ADMIN_TOKEN). */
+/** What this deployment offers. Everything needs server mode (ADMIN_TOKEN). */
 export function serverCapabilities(enabled: boolean) {
-  return { relay: true, accounts: enabled, writeEvents: enabled, createCalendar: enabled, feeds: enabled };
+  return { accounts: enabled, writeEvents: enabled, createCalendar: enabled, feeds: enabled };
 }
 
 /**

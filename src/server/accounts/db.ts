@@ -28,12 +28,6 @@ CREATE TABLE IF NOT EXISTS sessions (
   last_used_at INTEGER NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS pairing_codes (
-  code_hash TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  expires_at INTEGER NOT NULL
-);
-
 CREATE TABLE IF NOT EXISTS invitations (
   code_hash TEXT PRIMARY KEY,
   expires_at INTEGER NOT NULL,
