@@ -20,7 +20,7 @@ The rules-driven display engine: an ordered rules engine resolves which display 
 
 ## Operating Context
 
-- Runs entirely in the browser against ICS/WebCal feed URLs; a same-origin proxy route (`/api/proxy`) relays fetches that lack CORS headers. All connections are read-only.
+- The browser reads events from the Overcal server, which aggregates the ICS/WebCal/CalDAV sources. Connections are read-only.
 - Zero connections configured → seeded local demo data, so the app is usable/explorable with no setup.
 - CalDAV existed historically and a persisted CalDAV connection still opens correctly, but it is no longer offered for new connections — new sources are ICS/WebCal only.
 - Core workflows: add a source, define a display type (color/icon/style), write ordered rules that assign display types to events, quick-hide a source or type, switch/save view presets, pick or edit a theme.
@@ -28,7 +28,7 @@ The rules-driven display engine: an ordered rules engine resolves which display 
 
 ## Capabilities and Constraints
 
-- No backend database — anything server-side is limited to the same-origin fetch proxy; it is not a data store.
+- Server-side data is limited to settings, the last snapshot per source and account data (SQLite).
 - Multi-source fan-out is read-only by design (`createEvent`/`updateEvent`/`deleteEvent` throw on synced sources); only the local demo provider supports writes.
 - Per-event-type display: two independent styles per type, one for all-day events and one for timed events (`block`, `avatar-tl/bl/br`, `day`).
 - Rules are ordered and resolve exclusively through the rules engine — an event's own `eventTypeId` from ingestion is metadata only, never read directly for styling.

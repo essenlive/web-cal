@@ -1,18 +1,14 @@
 /**
  * ConnectionForm — dialog for adding or editing a calendar connection.
  *
- * Connections are ICS/WebCal feeds (name, URL, colour, optional proxy); the seeded
+ * Connections are ICS/WebCal feeds (name, URL, colour), read by the server; the seeded
  * demo connection opens a reduced form (name, colour).
  *
- * The [Test] button validates connectivity without saving — it sits right next
- * to the URL field it tests, rather than down in the footer.
  * The [Add Source] button fires onAdd with the completed connection data.
  */
 
 import { useState, type ReactNode } from "react";
-import { RefreshCw, CheckCircle2, AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "../../lib/utils";
-import { ActionButton } from "../ui/action-button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { ColorPicker } from "./ColorPicker";
@@ -38,10 +34,6 @@ function pickInitialColor(existingColors: string[]): string {
 
 function isValidWebCalUrl(url: string): boolean {
   return /^(https?|webcal):\/\/.+/i.test(url.trim());
-}
-
-function isValidHttpUrl(url: string): boolean {
-  return /^https?:\/\/.+/i.test(url.trim());
 }
 
 // ── Field helper ──────────────────────────────────────────────────────────────
@@ -78,59 +70,6 @@ function Field({
         <p id={`err-${label}`} className="text-xs text-destructive mt-1">{error}</p>
       )}
       {hint && !error && <p className="text-xs text-muted-foreground mt-1">{hint}</p>}
-    </div>
-  );
-}
-
-/** The "Tester" action for the WebCal URL field — validates connectivity without saving. */
-function TestButton({ onTest }: { onTest: () => Promise<void> }) {
-  return (
-    <ActionButton
-      type="button"
-      variant="outline"
-      confirm={false}
-      onAction={onTest}
-      pendingChildren={<><RefreshCw size={13} className="animate-spin" />Test en cours…</>}
-      successChildren={<><CheckCircle2 size={13} />Connexion OK</>}
-      errorChildren={(err) => (
-        <>
-          <AlertCircle size={13} />
-          {err instanceof Error ? err.message : "Impossible de contacter le serveur"}
-        </>
-      )}
-      className="shrink-0 gap-1.5 h-auto py-2"
-    >
-      <RefreshCw size={13} />
-      Tester
-    </ActionButton>
-  );
-}
-
-// ── Advanced section (CORS proxy) ─────────────────────────────────────────────
-
-function AdvancedSection({ proxyUrl, onProxyChange }: { proxyUrl: string; onProxyChange: (v: string) => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-      >
-        {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-        Avancé
-      </button>
-      {open && (
-        <div className="mt-2">
-          <Field
-            label="URL du proxy CORS (optionnel)"
-            placeholder="https://corsproxy.io/?"
-            value={proxyUrl}
-            onChange={onProxyChange}
-            hint="Nécessaire si le serveur n'autorise pas les requêtes cross-origin depuis un navigateur."
-          />
-        </div>
-      )}
     </div>
   );
 }
@@ -192,7 +131,6 @@ export function ConnectionForm({ onAdd, existingColors, connection, onUpdate, on
   // Shared fields
   const [name, setName]       = useState(connection?.name ?? "");
   const [color, setColor]     = useState(() => connection?.color ?? pickInitialColor(existingColors));
-  const [proxyUrl, setProxy]  = useState(connection?.type !== "demo" ? connection?.proxyUrl ?? "" : "");
 
   // WebCal-specific
   const [wcUrl, setWcUrl] = useState(connection?.type === "webcal" ? connection.url : "");
@@ -210,33 +148,15 @@ export function ConnectionForm({ onAdd, existingColors, connection, onUpdate, on
       else if (!isValidWebCalUrl(wcUrl)) errs.wcUrl = "Doit commencer par https://, http:// ou webcal://";
     }
 
-    if (proxyUrl.trim() && !isValidHttpUrl(proxyUrl)) {
-      errs.proxyUrl = "L'URL du proxy doit commencer par https:// ou http://";
-    }
-
     setErrors(errs);
     return Object.keys(errs).length === 0;
   }
 
-  async function testConnection() {
-    if (!validate()) throw new Error("Corrigez les champs en surbrillance");
-    const url = wcUrl.trim().replace(/^webcal:\/\//i, "https://");
-    // Same default as WebCalProvider.getEvents: route through the app's
-    // own same-origin proxy unless an external proxy is configured,
-    // since most .ics hosts don't send CORS headers.
-    const fetchUrl = proxyUrl.trim()
-      ? `${proxyUrl.trim()}${encodeURIComponent(url)}`
-      : `/api/proxy?url=${encodeURIComponent(url)}`;
-    const res = await fetch(fetchUrl);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  }
-
   function handleAdd() {
     if (!validate()) return;
-    const proxy = proxyUrl.trim() || undefined;
     if (type === "webcal") {
       const conn: Omit<WebCalConnection, "id"> = {
-        type: "webcal", name: name.trim(), url: wcUrl.trim(), color, proxyUrl: proxy,
+        type: "webcal", name: name.trim(), url: wcUrl.trim(), color,
       };
       if (editing) onUpdate?.({ ...conn, id: connection!.id });
       else onAdd({ ...conn, id: connId });
@@ -288,7 +208,6 @@ export function ConnectionForm({ onAdd, existingColors, connection, onUpdate, on
                 onChange={setWcUrl}
                 error={errors.wcUrl}
                 hint="Lien vers un fichier .ics ou une URL d'abonnement WebCal"
-                action={<TestButton onTest={testConnection} />}
               />
               <details className="text-xs text-muted-foreground">
                 <summary className="cursor-pointer select-none hover:text-foreground">Où puis-je trouver ça ?</summary>
@@ -300,7 +219,6 @@ export function ConnectionForm({ onAdd, existingColors, connection, onUpdate, on
               </details>
               <ColorPicker value={color} onChange={setColor} colors={PALETTE} />
               <SourceRuleSection connectionId={connId} />
-              <AdvancedSection proxyUrl={proxyUrl} onProxyChange={setProxy} />
 
               <PanelFooter
                 onDelete={editing ? onDelete : undefined}

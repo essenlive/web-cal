@@ -266,7 +266,7 @@ export function ServerTab() {
   return (
     <div className="space-y-4 max-w-lg">
       <p className="text-sm text-muted-foreground">
-        Connecte cette application à un serveur Overcal : celui qui sert cette page, ou n&rsquo;importe quel autre. Tes calendriers sont alors lus depuis ses données déjà agrégées. Les sources inconnues du serveur continuent d&rsquo;être lues directement.
+        Connecte cette application à un serveur Overcal : celui qui sert cette page, ou n&rsquo;importe quel autre. Tes calendriers sont alors lus depuis ses données déjà agrégées.
       </p>
 
       <div className="space-y-1">
@@ -293,7 +293,7 @@ export function ServerTab() {
         <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="size-4 animate-spin" /> Recherche du serveur…</p>
       )}
       {detection === "absent" && (
-        <p className="text-sm text-muted-foreground flex items-center gap-2"><Server className="size-4" /> Aucun serveur Overcal détecté{base ? " à cette adresse" : " sur ce site"} : l&rsquo;application lit les calendriers directement.</p>
+        <p className="text-sm text-muted-foreground flex items-center gap-2"><Server className="size-4" /> Aucun serveur Overcal détecté{base ? " à cette adresse" : " sur ce site"}  : l&rsquo;application a besoin d&rsquo;un serveur pour fonctionner.</p>
       )}
 
       {detection === "available" && !linked && (

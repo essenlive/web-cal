@@ -35,11 +35,9 @@ flowchart LR
   Feed --> Owner
   Feed --> Users
   Auth -->|"create/edit events, MKCALENDAR"| CalDAV
-  Browser -.->|"client-only: direct fetch via /api/proxy"| ICS
 ```
 
-- **Client only**: nothing but `/api/proxy` is used; state is local, sources are fetched through the proxy.
-- **With a server** (`ADMIN_TOKEN` set): settings live on the server (source of truth, one revision per section), the scheduler snapshots every source, events are read from the snapshot, feeds are served from it, and CalDAV sources are writable. Rules are still evaluated in the browser; events are never persisted by the server beyond the last snapshot per source.
+- **Server mode** (`ADMIN_TOKEN` set, required): settings live on the server (source of truth, one revision per section), the scheduler snapshots every source, events are read from the snapshot, feeds are served from it, and CalDAV sources are writable. Rules are still evaluated in the browser; events are never persisted by the server beyond the last snapshot per source.
 - The UI never branches on a "mode": it reads `capabilities` from `GET /api/server/status` (`accounts`, `writeEvents`, `createCalendar`, `feeds`).
 
 ## Routes
@@ -64,7 +62,6 @@ Auth column: **none** = public; **session** = a signed-in account (bearer token 
 | `/api/calendars` | POST | session | Create a calendar (`MKCALENDAR`) behind an existing connection. |
 | `/api/feed/[token]` | GET | opaque token | The preset as `.ics`. Token looked up across accounts, serves only its own preset. |
 | `/api/admin/import` | POST | admin | Import a settings export (+ optional `endpoints`) into the owner's data, returns feed URLs. |
-| `/api/proxy` | GET | none | Fetches an ICS URL for the browser (blocks private/loopback hosts). |
 
 `/api/*` answers cross-origin only for origins in `CORS_ORIGINS` ([proxy.ts](../src/proxy.ts)).
 
@@ -101,9 +98,9 @@ CalDAV passwords are stored inside the settings/endpoint records encrypted with 
 | Feed URL holder | One preset's events as `.ics` | Anything else; revoking = regenerate the token. |
 | Stolen unlocked device | What the browser holds, including the server session token | Be silently permanent: revoke the device in Données › Compte. |
 
-Other protections: login is rate-limited per address and per username (5 failures / 10 min, in memory, so a restart resets it); passphrases are stored as salted scrypt hashes; sessions are stored as sha256 and revocable; cross-origin calls are opt-in and never carry credentials implicitly; the proxy refuses private and loopback targets; CalDAV targets are restricted by `CALDAV_ALLOWED_HOSTS` for non-owners so a user cannot make the server probe its internal network.
+Other protections: login is rate-limited per address and per username (5 failures / 10 min, in memory, so a restart resets it); passphrases are stored as salted scrypt hashes; sessions are stored as sha256 and revocable; cross-origin calls are opt-in and never carry credentials implicitly; CalDAV targets are restricted by `CALDAV_ALLOWED_HOSTS` for non-owners so a user cannot make the server probe its internal network.
 
-Known limits: the rate limiter is per-process memory (single instance only); the proxy's private-address check does not defend against DNS rebinding.
+Known limits: the rate limiter is per-process memory (single instance only).
 
 ## Testing
 
