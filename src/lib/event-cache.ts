@@ -76,7 +76,7 @@ export function isBackedOff(entry: ConnectionCacheEntry): boolean {
 export function computeFetchKey(conn: Connection): string {
   switch (conn.type) {
     case "webcal":
-      return `webcal:${conn.id}:${conn.url}:${conn.proxyUrl ?? ""}`;
+      return `webcal:${conn.id}:${conn.url}`;
     case "demo":
       return `demo:${conn.id}`;
   }

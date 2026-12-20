@@ -8,7 +8,6 @@
 import { isWithinInterval, parseISO } from "date-fns";
 import { HttpError, type DataProvider } from "./data-provider";
 import type { CalendarEvent, Connection, ConnectionStatus } from "../types";
-import { WebCalProvider } from "./webcal-provider";
 import { ServerProvider } from "./server-provider";
 import { serverConnection } from "../store/server";
 import { generateSeedEvents } from "./mock-seed";
@@ -28,20 +27,14 @@ function makeProvider(conn: Connection): DataProvider {
   switch (conn.type) {
     case "webcal": {
       const { base, token, linked } = serverConnection();
-      if (conn.serverOnly) {
-        const unavailable: DataProvider = {
+      if (!linked) {
+        return {
           async getEvents() {
-            throw new Error("Cette source n'est lisible que via le serveur : renseigne le jeton dans Données › Serveur.");
+            throw new Error("Non connecté au serveur : connecte-toi dans Données › Compte.");
           },
         };
-        return linked ? new ServerProvider(conn.id, token, unavailable, base) : unavailable;
       }
-      const direct = new WebCalProvider(
-        [{ id: conn.id, name: conn.name, url: conn.url, color: conn.color }],
-        conn.proxyUrl ?? ""
-      );
-      // Linked to the server (admin token or device session), read the server's aggregated snapshot (falls back to `direct`).
-      return linked ? new ServerProvider(conn.id, token, direct, base) : direct;
+      return new ServerProvider(conn.id, token, base);
     }
     case "demo":
       return demoProvider;
@@ -49,7 +42,7 @@ function makeProvider(conn: Connection): DataProvider {
 }
 
 /**
- * WebCal event ids/calendarIds are already namespaced by WebCalProvider ("${conn.id}::${uid}");
+ * Server event ids/calendarIds are already namespaced by the aggregator ("${conn.id}::${uid}");
  * the demo provider's seed events get the demo connection's id as their calendarId.
  * Connection color is deliberately not stamped here — resolveEventType() applies it as a
  * low-priority fallback (specs/003-display-type-rules-engine/research.md Decision 2).
