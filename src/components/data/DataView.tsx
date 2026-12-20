@@ -4,7 +4,6 @@ import { useState } from "react";
 import { cn } from "../../lib/utils";
 import { ExportTab } from "./ExportTab";
 import { ImportTab } from "./ImportTab";
-import { SyncTab } from "./SyncTab";
 import { ServerTab } from "./ServerTab";
 import { ResetTab } from "./ResetTab";
 import { LockTab } from "./LockTab";
@@ -19,11 +18,6 @@ const TABS = [
     id: "import",
     label: "Import",
     description: "Restaure des réglages depuis un fichier JSON précédemment exporté.",
-  },
-  {
-    id: "sync",
-    label: "Synchroniser",
-    description: "Transfère tes réglages vers un autre appareil par un relais chiffré de bout en bout (rien n'est conservé). Fonctionne avec ou sans compte.",
   },
   {
     id: "server",
@@ -44,15 +38,8 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-/** A sync pairing link (?room=...&key=... in the hash) always opens straight into the Sync tab;
- */
-function initialTab(): TabId {
-  if (typeof window !== "undefined" && window.location.hash.includes("room=")) return "sync";
-  return "export";
-}
-
 export function DataView() {
-  const [tab, setTab] = useState<TabId>(initialTab);
+  const [tab, setTab] = useState<TabId>("export");
   const active = TABS.find((t) => t.id === tab)!;
 
   return (
@@ -76,7 +63,6 @@ export function DataView() {
 
       {tab === "export" && <ExportTab />}
       {tab === "import" && <ImportTab />}
-      {tab === "sync" && <SyncTab />}
       {tab === "server" && <ServerTab />}
       {tab === "lock" && <LockTab />}
       {tab === "reset" && <ResetTab />}

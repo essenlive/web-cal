@@ -1,6 +1,5 @@
 /**
- * Whole-settings snapshot: capture/apply for export, import, and P2P sync alike (one
- * bundle format for all three — see specs/.../plan.md). Synced as one atomic unit,
+ * Whole-settings snapshot: capture/apply for export, import and server sync. Synced as one atomic unit,
  * not per-store, because `presets` references `connections`/`eventTypes` ids —
  * applying stores independently risks dangling references.
  *
@@ -34,22 +33,6 @@ export interface SettingsBundle {
     selectedThemeId: string;
     themeOrder: string[];
   };
-}
-
-/** A one-time pairing code for the sender's account, carried inside the encrypted payload. Never part of an export file. */
-export interface AccountOffer {
-  /** Absolute base URL of the server the code is valid on. */
-  server: string;
-  username: string;
-  code: string;
-}
-
-/** What travels between two devices: the settings, plus (only when the sender chose so) an access offer. */
-export type SyncPayload = SettingsBundle & { account?: AccountOffer };
-
-export function isAccountOffer(value: unknown): value is AccountOffer {
-  const o = value as Record<string, unknown> | null;
-  return Boolean(o) && typeof o === "object" && typeof o!.server === "string" && typeof o!.username === "string" && typeof o!.code === "string";
 }
 
 export function captureBundle(): SettingsBundle {

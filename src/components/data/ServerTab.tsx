@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Check, Loader2, Server, Smartphone, Trash2 } from "lucide-react";
-import QRCode from "qrcode";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { toast } from "sonner";
@@ -89,7 +88,6 @@ export function ServerTab() {
   const [devices, setDevices] = useState<{ list: Device[]; currentId: string | null } | null>(null);
   const [accounts, setAccounts] = useState<{ list: Account[]; currentId: string } | null>(null);
   const [invite, setInvite] = useState<{ link: string; expiresAt: number } | null>(null);
-  const [pairing, setPairing] = useState<{ qr: string; expiresAt: number } | null>(null);
 
   const linked = Boolean(token) || (base === "" && session);
   const detection: Detection = status === "checking" ? "checking" : status?.enabled ? "available" : "absent";
@@ -123,8 +121,7 @@ export function ServerTab() {
       setServerUrl(normalized);
       setTest({ phase: "idle" });
       setDevices(null);
-      setPairing(null);
-    }
+      }
     setUrlDraft(normalized);
     setStatus("checking");
     const next = await loadStatus();
@@ -252,7 +249,6 @@ export function ServerTab() {
     setInvite(null);
     setDraft("");
     setDevices(null);
-    setPairing(null);
     setTest({ phase: "idle" });
     await loadStatus();
     void refresh();
@@ -263,19 +259,6 @@ export function ServerTab() {
     if (!res.ok) return toast.error(await readError(res, "Révocation impossible"));
     if (id === devices?.currentId) return void logout();
     void loadDevices();
-  }
-
-  async function startPairing() {
-    try {
-      const res = await fetch(`${base}/api/auth/pair`, { method: "POST", headers: serverHeaders(token) });
-      if (!res.ok) throw new Error(await readError(res, "Jumelage impossible"));
-      const { code, expiresAt } = (await res.json()) as { code: string; expiresAt: number };
-      // The code travels in the URL fragment so it never reaches server or proxy logs.
-      const qr = await QRCode.toDataURL(`${base || window.location.origin}/pair#${code}`, { margin: 1, width: 220 });
-      setPairing({ qr, expiresAt });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Jumelage impossible.");
-    }
   }
 
   const passphraseSet = status !== "checking" && status?.passphraseSet === true;
@@ -356,6 +339,11 @@ export function ServerTab() {
         <div className="space-y-3">
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm text-muted-foreground flex items-center gap-2 mr-auto"><Check className="size-4" /> {status !== "checking" && status?.username ? `Connecté en tant que ${status.username}. ` : ""}Cet appareil lit depuis le serveur{base ? ` ${base}` : ""}.</p>
+            {token && (
+              <Button variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(token).then(() => toast.success("Jeton copié — à utiliser en « Authorization: Bearer … » pour le connecteur MCP"))}>
+                Copier le jeton (MCP)
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={logout}>Se déconnecter</Button>
           </div>
           {test.phase === "ok" && (
@@ -416,17 +404,6 @@ export function ServerTab() {
               </ul>
             ) : (
               <p className="text-xs text-muted-foreground">Aucune session ouverte par passphrase.</p>
-            )}
-            {passphraseSet && (
-              <div className="pt-1 space-y-2">
-                <Button size="sm" variant="outline" onClick={startPairing}>Jumeler un autre appareil</Button>
-                {pairing && (
-                  <div className="space-y-1">
-                    <img src={pairing.qr} alt="QR code de jumelage" width={220} height={220} className="rounded-md border border-border bg-white" />
-                    <p className="text-xs text-muted-foreground">Scanne-le avec l&rsquo;autre appareil. Valable 5 minutes, à usage unique.</p>
-                  </div>
-                )}
-              </div>
             )}
           </div>
           <p className="text-xs text-muted-foreground">La session reste dans ce navigateur et n’expire pas : révoque-la ici si l&rsquo;appareil est perdu.</p>

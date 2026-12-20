@@ -15,8 +15,6 @@ vi.mock("../../src/server/accounts/db", async (orig) => ({ ...(await orig<typeof
 
 import { POST as setup } from "../../src/app/api/auth/setup/route";
 import { POST as login } from "../../src/app/api/auth/login/route";
-import { POST as pair } from "../../src/app/api/auth/pair/route";
-import { POST as redeem } from "../../src/app/api/auth/redeem/route";
 import { POST as register } from "../../src/app/api/auth/register/route";
 import { GET as listAccounts } from "../../src/app/api/accounts/route";
 import { POST as invite } from "../../src/app/api/accounts/invitations/route";
@@ -36,7 +34,7 @@ const cookieOf = (res: Response) => (res.headers.get("set-cookie") ?? "").split(
 beforeEach(() => {
   process.env.ADMIN_TOKEN = "admin-secret";
   process.env.SECRET_KEY = "test-key";
-  accounts.exec("DELETE FROM sessions; DELETE FROM pairing_codes; DELETE FROM invitations; DELETE FROM users;");
+  accounts.exec("DELETE FROM sessions; DELETE FROM invitations; DELETE FROM users;");
   db.exec("DELETE FROM config; DELETE FROM config_rev; DELETE FROM feed_tokens;");
   resetUserDbs();
 });
@@ -70,24 +68,6 @@ describe("passphrase login flow", () => {
   });
 });
 
-describe("QR pairing", () => {
-  it("pairs a second device with a single-use code", async () => {
-    await setup(post({ passphrase: "long enough pass" }, { authorization: "Bearer admin-secret" }));
-    const first = cookieOf(await login(post({ passphrase: "long enough pass" })));
-    expect((await pair(new Request(url, { method: "POST" }))).status).toBe(401);
-
-    const { code } = (await (await pair(new Request(url, { method: "POST", headers: { cookie: first } }))).json()) as { code: string };
-    const res = await redeem(post({ code, deviceName: "Tablet" }));
-    expect(res.status).toBe(200);
-    const second = cookieOf(res);
-    expect(second).not.toBe(first);
-    expect((await redeem(post({ code }, { "x-forwarded-for": "8.8.8.8" }))).status).toBe(401);
-
-    const list = (await (await sessions(new Request(url, { headers: { cookie: second } }))).json()) as { sessions: Array<{ deviceName: string }> };
-    expect(list.sessions.map((s) => s.deviceName)).toContain("Tablet");
-  });
-});
-
 describe("bearer sessions (cross-origin clients)", () => {
   it("login returns a session token that works as a bearer, and logout revokes it", async () => {
     await setup(post({ passphrase: "long enough pass" }, { authorization: "Bearer admin-secret" }));
@@ -110,11 +90,11 @@ describe("bearer sessions (cross-origin clients)", () => {
 });
 
 describe("status capabilities", () => {
-  it("announces the relay even without server mode, and everything with it", async () => {
+  it("announces nothing without server mode, and everything with it", async () => {
     delete process.env.ADMIN_TOKEN;
-    expect((await (await status(new Request(url))).json()).capabilities).toEqual({ relay: true, accounts: false, writeEvents: false, createCalendar: false, feeds: false });
+    expect((await (await status(new Request(url))).json()).capabilities).toEqual({ accounts: false, writeEvents: false, createCalendar: false, feeds: false });
     process.env.ADMIN_TOKEN = "admin-secret";
-    expect((await (await status(new Request(url))).json()).capabilities).toMatchObject({ relay: true, accounts: true, createCalendar: true });
+    expect((await (await status(new Request(url))).json()).capabilities).toMatchObject({ accounts: true, createCalendar: true });
   });
 });
 
