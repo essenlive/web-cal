@@ -51,9 +51,10 @@ export function presetMatchesState(
   );
 }
 
-/** Builds the bookmarkable URL that re-applies `presetId` on load (see CalendarPage's `?preset=` hydration), copies it to the clipboard, and returns it. */
-export async function copyPresetLink(presetId: string): Promise<string> {
-  const url = `${window.location.origin}${window.location.pathname}?preset=${presetId}`;
-  await navigator.clipboard.writeText(url);
-  return url;
+/** The bookmarkable URL that re-applies `presetId` on load (see CalendarPage's `?preset=` hydration); `view`/`date` are pinned only when given (see url-state's `fromSearch`). */
+export function presetLink(presetId: string, keep: { view?: string; date?: string } = {}): string {
+  const p = new URLSearchParams({ preset: presetId });
+  if (keep.view) p.set("view", keep.view);
+  if (keep.date) p.set("date", keep.date);
+  return `${window.location.origin}${window.location.pathname}?${p}`;
 }

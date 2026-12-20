@@ -11,6 +11,7 @@ import { cn } from "../../lib/utils";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { PanelHeader, PanelFooter } from "./PanelHeader";
+import { PresetLinks } from "./PresetLinks";
 import { ColorPicker } from "./ColorPicker";
 import { PRESET_COLORS } from "./EventTypeForm";
 import { usePresetStore } from "../../store";
@@ -93,6 +94,8 @@ export function PresetForm({ preset, onDelete, onClose }: PresetFormProps) {
         </div>
 
         <ColorPicker value={color} onChange={setColor} colors={PRESET_COLORS} />
+
+        {preset && <PresetLinks presetId={preset.id} />}
 
         <PanelFooter
           onDelete={preset ? onDelete : undefined}

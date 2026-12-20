@@ -507,9 +507,6 @@ export function Sidebar() {
             <CircleHelp size={16} />
           </Button>
         </SimpleTooltip>
-        <span className="ml-auto self-center pr-2 text-[10px] text-muted-foreground/60">
-          v{process.env.NEXT_PUBLIC_APP_VERSION}
-        </span>
       </div>
     </aside>
   );

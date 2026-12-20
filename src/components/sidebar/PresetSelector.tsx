@@ -7,8 +7,7 @@
  * fast inline "sync with current state" action that doesn't rise to the level of "editing".
  */
 
-import { Pencil, RefreshCw, Link } from "lucide-react";
-import { toast } from "sonner";
+import { Pencil, RefreshCw } from "lucide-react";
 import { Section } from "./Section";
 import { ItemRow, ItemBadge } from "./ItemRow";
 import { PRESET_COLORS } from "../settings/EventTypeForm";
@@ -19,17 +18,8 @@ import {
   useEventTypeStore,
   useThemeStore,
 } from "../../store";
-import { capturePresetState, presetMatchesState, copyPresetLink } from "../../lib/presets";
+import { capturePresetState, presetMatchesState } from "../../lib/presets";
 import type { Preset } from "../../types";
-
-async function handleCopyLink(id: string) {
-  try {
-    await copyPresetLink(id);
-    toast.success("Lien copié dans le presse-papiers");
-  } catch {
-    toast.error("Impossible de copier le lien");
-  }
-}
 
 export function PresetRow({
   preset,
@@ -61,11 +51,6 @@ export function PresetRow({
           icon: <RefreshCw size={12} />,
           label: "Mettre à jour avec l'état actuel",
           onClick: onUpdate,
-        },
-        {
-          icon: <Link size={12} />,
-          label: "Copier le lien favori",
-          onClick: () => handleCopyLink(preset.id),
         },
         { icon: <Pencil size={12} />, label: "Modifier", onClick: onEdit },
       ]}

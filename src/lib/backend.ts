@@ -166,6 +166,13 @@ export class ServerBackend {
     return ((await res.json()) as { connection: NewSource }).connection;
   }
 
+  /** Server-relative `.ics` feed path of each preset, by preset id. */
+  async getFeedPaths(): Promise<Record<string, string>> {
+    const res = await this.request("/api/feed", { cache: "no-store" });
+    if (!res.ok) return this.fail(res);
+    return ((await res.json()) as { feeds: Record<string, string> }).feeds;
+  }
+
   async getSettings(): Promise<ServerSettingsDocument> {
     const res = await this.request("/api/settings", { cache: "no-store" });
     if (!res.ok) return this.fail(res);
