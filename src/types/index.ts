@@ -170,8 +170,6 @@ export interface WebCalConnection {
   url: string;
   /** Hex color string, e.g. "#6366f1". */
   color: string;
-  /** Optional CORS proxy prefix URL. */
-  proxyUrl?: string;
   /** Optional display type applied to all events from this calendar. References EventType.id. */
   displayTypeId?: string;
   /** When true, this connection's events are excluded from all calendar views. Config/credentials are preserved. */

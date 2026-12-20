@@ -1,8 +1,7 @@
 /**
  * ServerProvider — reads a connection's events from the Overcal server's aggregation
- * snapshot (GET /api/events) instead of fetching the source itself, falling back to the
- * direct provider whenever the server can't answer for this connection (no server on this
- * origin, server mode off, connection unknown to it, or never synced yet).
+ * snapshot (GET /api/events). The server is the only way to read a source: the browser
+ * never fetches calendars itself.
  */
 
 import { HttpError, type DataProvider } from "./data-provider";
@@ -15,7 +14,6 @@ export class ServerProvider implements DataProvider {
   constructor(
     private connectionId: string,
     token: string,
-    private fallback: DataProvider,
     base = "",
   ) {
     this.backend = new ServerBackend(token, base);
@@ -26,13 +24,10 @@ export class ServerProvider implements DataProvider {
     try {
       entries = await this.backend.events(start, end, this.connectionId);
     } catch (err) {
-      // No server on this origin (static host, Netlify) or server mode off: behave as before.
-      if (!(err instanceof BackendError)) return this.fallback.getEvents(start, end);
-      if (err.status === 404 || err.status === 503) return this.fallback.getEvents(start, end);
-      throw new HttpError(err.status, err.retryAfterMs);
+      if (err instanceof BackendError) throw new HttpError(err.status, err.retryAfterMs);
+      throw err;
     }
-    const entry = entries[this.connectionId];
-    if (!entry || entry.lastSyncedAt === null) return this.fallback.getEvents(start, end);
-    return entry.events;
+    // Unknown to the server, or not aggregated yet: nothing to show until its first cycle.
+    return entries[this.connectionId]?.events ?? [];
   }
 }
