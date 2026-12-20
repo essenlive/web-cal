@@ -19,7 +19,7 @@ RÈGLES (rules)
 
 PRESETS
 - Un preset est une vue enregistrée, aussi publiée comme flux .ics. \`connections\` et \`eventTypes\` sont des tables id -> MASQUÉ : \`true\` = masqué, \`false\` = visible, clé absente = non restreint (visible).
-- Un événement apparaît dans un preset si sa connexion et son type résolu ne sont pas masqués.
+- Un événement apparaît dans un preset si sa connexion et son type résolu ne sont pas masqués. preview_preset montre ce qu'un preset expose vraiment; check_settings signale règles orphelines, jamais atteintes et références périmées.
 
 DATES
 - Les événements "allDay" ont une date de fin EXCLUSIVE ("2026-12-24" → "2026-12-26" = 24 et 25).
