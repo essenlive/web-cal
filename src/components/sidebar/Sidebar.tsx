@@ -363,13 +363,13 @@ export function Sidebar() {
             <Keyboard size={16} />
           </Button>
         </SimpleTooltip>
-        <SimpleTooltip label="Mes données">
+        <SimpleTooltip label="Réglages">
           <Button
             variant="ghost"
             size="icon"
             className="text-muted-foreground"
             asChild
-            aria-label="Mes données"
+            aria-label="Réglages"
           >
             <Link href="/data">
               <Settings size={16} />
