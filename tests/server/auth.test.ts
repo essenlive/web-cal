@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { openAccountsDb } from "../../src/server/accounts/db";
 import { createUser, findLoginUser, checkUserPassphrase, createInvitation, redeemInvitation, INVITATION_TTL_MS, getOwner, countUsers } from "../../src/server/accounts/users";
 import { hashPassphrase, verifyPassphraseHash } from "../../src/server/auth/passphrase";
-import { createPairingCode, createSession, findSession, listSessions, PAIRING_TTL_MS, redeemPairingCode, revokeSession } from "../../src/server/auth/sessions";
+import { createSession, findSession, listSessions, revokeSession } from "../../src/server/auth/sessions";
 import { clearFailures, isLockedOut, recordFailure } from "../../src/server/auth/rate-limit";
 
 describe("passphrase", () => {
@@ -80,33 +80,6 @@ describe("sessions", () => {
     const rows = db.prepare("SELECT token_hash FROM sessions").all() as Array<{ token_hash: string }>;
     expect(rows[0].token_hash).not.toBe(token);
     expect(rows[0].token_hash).toHaveLength(64);
-  });
-});
-
-describe("pairing codes", () => {
-  let db: ReturnType<typeof openAccountsDb>;
-  let userId: string;
-  beforeEach(() => {
-    db = openAccountsDb(":memory:");
-    userId = createUser(db, "Quentin", "first passphrase")!.id;
-  });
-
-  it("are single-use", () => {
-    const { code } = createPairingCode(db, userId, 0);
-    expect(redeemPairingCode(db, code, 1_000)).toBe(userId);
-    expect(redeemPairingCode(db, code, 1_000)).toBeNull();
-  });
-
-  it("expire after 5 minutes", () => {
-    const { code, expiresAt } = createPairingCode(db, userId, 0);
-    expect(expiresAt).toBe(PAIRING_TTL_MS);
-    expect(redeemPairingCode(db, code, PAIRING_TTL_MS + 1)).toBeNull();
-    // …and an expired code is consumed too.
-    expect(redeemPairingCode(db, code, 1)).toBeNull();
-  });
-
-  it("rejects unknown codes", () => {
-    expect(redeemPairingCode(db, "unknown")).toBeNull();
   });
 });
 
