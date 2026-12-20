@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { openDb } from "../../src/server/config/db";
-import { getSettings, putSection } from "../../src/server/config/settings";
+import { getSettings, putSection, resetSettings } from "../../src/server/config/settings";
 import { getTokenByPresetId } from "../../src/server/feeds/tokens";
 import type { Connection } from "../../src/types";
 
@@ -38,5 +38,18 @@ describe("versioned settings", () => {
     expect(putSection(db, "themes", 0, { selectedThemeId: "dark" }).ok).toBe(true);
     expect(getSettings(db).themes).toEqual({ selectedThemeId: "dark" });
     expect(getSettings(db).ui).toBeNull();
+  });
+
+  it("resetSettings returns the account to a fresh state", () => {
+    const db = openDb(":memory:");
+    putSection(db, "connections", 0, [conn("a")]);
+    putSection(db, "presets", 0, [{ id: "p", name: "P", connectionIds: ["a"] }]);
+    expect(getTokenByPresetId(db, "p")).toBeTruthy();
+    resetSettings(db);
+    const after = getSettings(db);
+    expect(after.revs).toEqual({ connections: 0, eventTypes: 0, rules: 0, presets: 0, themes: 0, ui: 0 });
+    expect(after.connections).toEqual([]);
+    expect(getTokenByPresetId(db, "p")).toBeFalsy();
+    expect(putSection(db, "rules", 0, []).ok).toBe(true);
   });
 });
