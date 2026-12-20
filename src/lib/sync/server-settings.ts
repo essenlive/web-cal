@@ -14,7 +14,7 @@ import { ServerBackend } from "../backend";
 export const SECTIONS = ["connections", "eventTypes", "rules", "presets", "themes", "ui"] as const;
 export type Section = (typeof SECTIONS)[number];
 
-const META_KEY = "overcal:server-settings-meta";
+export const META_KEY = "overcal:server-settings-meta";
 type Meta = Partial<Record<Section, { rev: number; hash: string }>>;
 
 function readMeta(): Meta {

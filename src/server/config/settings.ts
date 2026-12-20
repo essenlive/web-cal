@@ -82,3 +82,13 @@ export function putSection(db: SqliteDb, section: Section, baseRev: number, valu
   }
   return result;
 }
+
+/** Wipes this account's settings, revisions, CalDAV endpoints, snapshots and feed tokens: back to a fresh account. */
+export function resetSettings(db: SqliteDb): void {
+  db.transaction(() => {
+    db.prepare(`DELETE FROM config WHERE key IN (${[...SECTIONS, "endpoints"].map(() => "?").join(",")})`).run(...SECTIONS, "endpoints");
+    db.prepare("DELETE FROM config_rev").run();
+    db.prepare("DELETE FROM source_snapshots").run();
+    db.prepare("DELETE FROM feed_tokens").run();
+  })();
+}
