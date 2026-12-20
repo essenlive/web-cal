@@ -16,7 +16,6 @@
  * smaller, more direct piece of code either way.
  */
 
-import { isLockEnabled } from "./lock/lock";
 import { clampEntryToWindow, type ConnectionCacheEntry, type DateRange } from "./event-cache";
 
 const DB_NAME = "web-cal";
@@ -77,7 +76,7 @@ async function idbSet(key: string, value: string): Promise<void> {
 }
 
 export async function readPersistedCache(): Promise<Map<string, ConnectionCacheEntry> | null> {
-  if (!indexedDbAvailable() || isLockEnabled()) return null;
+  if (!indexedDbAvailable()) return null;
   try {
     let raw = await idbGet(CACHE_KEY);
     if (!raw) {
@@ -103,7 +102,7 @@ export async function readPersistedCache(): Promise<Map<string, ConnectionCacheE
 /** Clamps every entry to `windowRange` before serializing, so persisted size stays
  *  bounded regardless of how much a long session accumulated in the live cache. */
 export async function writePersistedCache(cache: Map<string, ConnectionCacheEntry>, windowRange: DateRange): Promise<void> {
-  if (!indexedDbAvailable() || isLockEnabled()) return; // event titles must not sit in clear next to a lock
+  if (!indexedDbAvailable()) return;
   try {
     const clamped: Record<string, ConnectionCacheEntry> = {};
     for (const [id, entry] of cache) clamped[id] = clampEntryToWindow(entry, windowRange);

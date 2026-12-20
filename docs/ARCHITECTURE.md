@@ -196,7 +196,7 @@ Transient feedback (export/import confirmations, errors) uses [sonner](https://s
 
 ## Persistence (localStorage)
 
-In client-only use everything lives in the browser. When the browser is linked to an Overcal server, the server owns the settings (see [Server-side settings](#server-side-settings-source-of-truth)) and `localStorage` is a local copy; events are never stored server-side beyond the aggregation snapshot. The Next.js proxy route (`/api/proxy`) is a stateless relay, not storage. With a local password, every key below is encrypted at rest (see [Local password](#local-password-lock)).
+In client-only use everything lives in the browser. When the browser is linked to an Overcal server, the server owns the settings (see [Server-side settings](#server-side-settings-source-of-truth)) and `localStorage` is a local copy; events are never stored server-side beyond the aggregation snapshot. The Next.js proxy route (`/api/proxy`) is a stateless relay, not storage.
 
 | Zustand store | localStorage key | Persisted? | Notes |
 | --- | --- | --- | --- |
@@ -266,11 +266,7 @@ Any client can talk to any Overcal server. The Server tab has an "Adresse du ser
 
 ## Client-only, server and accounts: one interface
 
-The UI never asks "which mode?", it asks what the server behind it can do. `/api/server/status` returns `capabilities` (`accounts`, `writeEvents`, `createCalendar`, `feeds`); `useServerCapabilities()` ([lib/capabilities.ts](../src/lib/capabilities.ts)) exposes them, with none when no server answers. Data › **Compte** holds the server address and account, **Verrou** the local password. A `LocalBackend` mirroring `ServerBackend` was not built: local events and settings don't go through a request/response API, so it would only wrap stores that components already read directly.
-
-### Local password (lock)
-
-[lib/lock/lock.ts](../src/lib/lock/lock.ts) encrypts everything the stores persist (`LOCKED_KEYS`, including the server session token) with AES-GCM; the key comes from the password (PBKDF2-SHA-256, 600k iterations, per-device salt) and lives in memory, optionally in `sessionStorage` for the tab. The shared `storage` adapter is the single hook point: transparent and synchronous while the lock is off; while locked it returns nothing and **drops writes**, so stores hydrating from defaults can never overwrite encrypted data. `LockGate` holds the app back until unlocked, then `rehydrateStores()` re-reads every store (without bumping the sync clock). The event cache is not persisted while the lock is on. There is no recovery: forgotten password = wipe the device, then import or sync back.
+The UI never asks "which mode?", it asks what the server behind it can do. `/api/server/status` returns `capabilities` (`accounts`, `writeEvents`, `createCalendar`, `feeds`); `useServerCapabilities()` ([lib/capabilities.ts](../src/lib/capabilities.ts)) exposes them, with none when no server answers. Data › **Compte** holds the server address and account. A `LocalBackend` mirroring `ServerBackend` was not built: local events and settings don't go through a request/response API, so it would only wrap stores that components already read directly.
 
 ### Accounts
 

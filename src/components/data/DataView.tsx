@@ -6,7 +6,6 @@ import { ExportTab } from "./ExportTab";
 import { ImportTab } from "./ImportTab";
 import { ServerTab } from "./ServerTab";
 import { ResetTab } from "./ResetTab";
-import { LockTab } from "./LockTab";
 
 const TABS = [
   {
@@ -23,11 +22,6 @@ const TABS = [
     id: "server",
     label: "Compte",
     description: "Connecte cet appareil à un serveur Overcal (celui de cette page ou un autre) : calendriers agrégés, réglages synchronisés, appareils.",
-  },
-  {
-    id: "lock",
-    label: "Verrou",
-    description: "Protège les réglages de cet appareil par un mot de passe local (chiffrement).",
   },
   {
     id: "reset",
@@ -64,7 +58,6 @@ export function DataView() {
       {tab === "export" && <ExportTab />}
       {tab === "import" && <ImportTab />}
       {tab === "server" && <ServerTab />}
-      {tab === "lock" && <LockTab />}
       {tab === "reset" && <ResetTab />}
     </div>
   );

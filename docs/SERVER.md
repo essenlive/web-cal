@@ -8,8 +8,8 @@ Companion to [ARCHITECTURE.md](ARCHITECTURE.md) (which explains the *why*, secti
 flowchart LR
   subgraph Browser["Browser (any client)"]
     UI["UI: reads capabilities"]
-    LS["localStorage<br/>(optionally AES-GCM locked)"]
-    Cache["Event cache (RAM + disk if no lock)"]
+    LS["localStorage"]
+    Cache["Event cache (RAM + IndexedDB)"]
   end
   subgraph Server["Overcal server (Next.js, one container)"]
     Auth["Auth: accounts + sessions"]
@@ -99,8 +99,7 @@ CalDAV passwords are stored inside the settings/endpoint records encrypted with 
 | `ADMIN_TOKEN` holder | Sets the owner's passphrase, acts on the **owner's** data, creates invitations, deletes accounts | Read another account's data: there is no route for it. |
 | A signed-in account | Only its own database: `authenticate()` returns that database, no route takes an account id for data | Reach another account's settings, snapshots or feed tokens; add CalDAV hosts outside `CALDAV_ALLOWED_HOSTS` (owner excepted). |
 | Feed URL holder | One preset's events as `.ics` | Anything else; revoking = regenerate the token. |
-| Stolen unlocked device | What the browser holds, including the server session token | Be silently permanent: revoke the device in Données › Compte; use the local lock to protect a powered-off device. |
-| Stolen locked device | Ciphertext in `localStorage` | Decrypt without the password (PBKDF2-SHA-256, 600k iterations, AES-GCM). No recovery if the password is lost. |
+| Stolen unlocked device | What the browser holds, including the server session token | Be silently permanent: revoke the device in Données › Compte. |
 
 Other protections: login is rate-limited per address and per username (5 failures / 10 min, in memory, so a restart resets it); passphrases are stored as salted scrypt hashes; sessions are stored as sha256 and revocable; cross-origin calls are opt-in and never carry credentials implicitly; the proxy refuses private and loopback targets; CalDAV targets are restricted by `CALDAV_ALLOWED_HOSTS` for non-owners so a user cannot make the server probe its internal network.
 
@@ -108,6 +107,6 @@ Known limits: the rate limiter is per-process memory (single instance only); the
 
 ## Testing
 
-- `npm test` runs vitest: unit tests for the lock and client API (jsdom), and `tests/server/*` for auth, accounts, isolation, legacy migration, CORS, settings revisions, rules, feeds and the scheduler, each on a temporary SQLite file.
+- `npm test` runs vitest: unit tests for the client API (jsdom), and `tests/server/*` for auth, accounts, isolation, legacy migration, CORS, settings revisions, rules, feeds and the scheduler, each on a temporary SQLite file.
 - `tests/server/caldav.integration.test.ts` needs a real CalDAV server and is skipped otherwise: start a local Radicale (the tests use the user `tester` and a `work` calendar) and run `CALDAV_TEST_URL=<its URL> npm test`.
 - There is no committed browser (e2e) suite. The accounts and CalDAV flows were verified by hand in a browser against `next dev` and a real Radicale; turning that into a Playwright suite is listed in [TODO.md](../TODO.md).

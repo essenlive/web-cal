@@ -1,7 +1,5 @@
-import { createJSONStorage, type StateStorage } from "zustand/middleware";
-import { lockAwareStorage } from "../lib/lock/lock";
+import { createJSONStorage } from "zustand/middleware";
 
-// Next.js server-renders "use client" components once for the initial HTML,
-// where `localStorage` doesn't exist — the lock-aware storage is a no-op there.
-// With the local lock off it is plain, synchronous localStorage, as before.
-export const storage = createJSONStorage(() => lockAwareStorage as StateStorage);
+// `window` doesn't exist during Next.js's server render: the getter throws and zustand
+// falls back to no storage there.
+export const storage = createJSONStorage(() => window.localStorage);
