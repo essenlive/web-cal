@@ -6,19 +6,6 @@ export function serverHeaders(token: string, extra: Record<string, string> = {})
   return token ? { ...extra, Authorization: `Bearer ${token}` } : extra;
 }
 
-/** Normalizes what a person typed into a server base URL ("" if empty). Null when it isn't an http(s) address. */
-export function normalizeServerUrl(input: string): string | null {
-  const trimmed = input.trim();
-  if (!trimmed) return "";
-  try {
-    const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-    return url.origin + url.pathname.replace(/\/+$/, "");
-  } catch {
-    return null;
-  }
-}
-
 /** What a backend can do. The UI shows or hides features by these, never by "client-only vs server". */
 export interface Capabilities {
   /** Accounts and device sessions. */

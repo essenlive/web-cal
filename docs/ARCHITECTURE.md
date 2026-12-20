@@ -235,7 +235,6 @@ Optional read/write server slice under `src/server/`. Sources are read through *
 - `WEBCAL_SERVER_DB_PATH` — the owner's SQLite file (default `./webcal-server.sqlite`; `/data/webcal-server.sqlite` in the image).
 - `WEBCAL_ACCOUNTS_DB_PATH`, `WEBCAL_USERS_DIR` — accounts database and per-account databases, next to the owner's file by default; keep them on the same volume.
 - `AGGREGATION_INTERVAL_MS` — aggregation cadence (default 5 min).
-- `CORS_ORIGINS` — origins allowed to call `/api/*` from another site (see [Server URL and bearer sessions](#server-url-and-bearer-sessions)); empty = same origin only.
 - `CALDAV_ALLOWED_HOSTS` — hosts non-owner accounts may use as CalDAV servers; empty = owner only.
 
 `POST /api/admin/import` takes a settings-export JSON, optionally with an `endpoints` array (`{ connectionId, kind: "caldav", url, username, password, calendar? }`) that attaches a CalDAV endpoint to a connection by id, and returns each preset's feed URL. `GET /api/feed/[token]` serves a preset as `.ics`. `POST /api/events` (`{ connectionId, calendarId?, event: { title, start, end, allDay? } }`) creates an event on a writable endpoint.
@@ -253,17 +252,16 @@ Sources with a CalDAV endpoint are writable. The snapshot keeps each event's Cal
 
 All client → server calls for events and settings go through `ServerBackend` ([lib/backend.ts](../src/lib/backend.ts)): `events`, `createEvent`, `updateEvent`, `deleteEvent`, `getSettings`, `putSection`, with one `BackendError` (status, Retry-After). `useBackend()` returns it while the browser is linked and `null` in client-only mode, so components just test for `null`. Login and device management (`/api/auth/*`) stay in the Server tab since they run before any session exists.
 
-## Server URL and bearer sessions
+## Bearer sessions
 
-Any client can talk to any Overcal server. The Server tab has an "Adresse du serveur" field ([store/server.ts](../src/store/server.ts) `serverUrl`): empty means the server that serves the page (same origin, as before), otherwise the base URL of another server. `ServerBackend`, `ServerProvider`, the status probe and the P2P relay all prefix their requests with it.
+The server serves the interface, so requests go to the same origin (`serverUrl` in [store/server.ts](../src/store/server.ts) stays `""`).
 
 - **No admin token in the browser.** `ADMIN_TOKEN` is typed once, only to define the passphrase on a fresh server (`POST /api/auth/setup`), and is never persisted. Persisted state from older versions is migrated by dropping the old `token` field.
-- **Bearer sessions.** `login`, `setup` and `redeem` return `{ ok, session, token }` in addition to setting the cookie. The token is the same device-session token (only its sha256 is stored server-side); the client keeps it and sends `Authorization: Bearer`, which works across origins where the cookie does not. `sessionTokenOf` reads the bearer unless it equals `ADMIN_TOKEN`, then the cookie. Revoking the device in "Appareils connectés" invalidates both; a client that finds its bearer revoked forgets it.
-- **Cross-origin is opt-in.** [proxy.ts](../src/proxy.ts) adds CORS headers to `/api/*` only when `CORS_ORIGINS` lists origins (comma-separated, or `*`). Credentials are never requested cross-origin, so allowing an origin grants no ambient access: a page still needs a valid session token. An `https` page cannot call an `http` server (mixed content); use `https`.
+- **Bearer sessions.** `login` and `setup` return `{ ok, session, token }` in addition to setting the cookie. The token is the same device-session token (only its sha256 is stored server-side); the client keeps it and sends `Authorization: Bearer`, which works across origins where the cookie does not. `sessionTokenOf` reads the bearer unless it equals `ADMIN_TOKEN`, then the cookie. Revoking the device in "Appareils connectés" invalidates both; a client that finds its bearer revoked forgets it.
 
-## Client-only, server and accounts: one interface
+## Server and accounts
 
-The UI never asks "which mode?", it asks what the server behind it can do. `/api/server/status` returns `capabilities` (`accounts`, `writeEvents`, `createCalendar`, `feeds`); `useServerCapabilities()` ([lib/capabilities.ts](../src/lib/capabilities.ts)) exposes them, with none when no server answers. Data › **Compte** holds the server address and account. A `LocalBackend` mirroring `ServerBackend` was not built: local events and settings don't go through a request/response API, so it would only wrap stores that components already read directly.
+The UI never asks "which mode?", it asks what the server behind it can do. `/api/server/status` returns `capabilities` (`accounts`, `writeEvents`, `createCalendar`, `feeds`); `useServerCapabilities()` ([lib/capabilities.ts](../src/lib/capabilities.ts)) exposes them, with none when no server answers. Data › **Compte** holds the account. A `LocalBackend` mirroring `ServerBackend` was not built: local events and settings don't go through a request/response API, so it would only wrap stores that components already read directly.
 
 ### Accounts
 
