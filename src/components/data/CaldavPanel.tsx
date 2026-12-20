@@ -9,6 +9,19 @@ import { useConnectionStore } from "../../store";
 import { useSourceSync } from "../../context/DataProviderContext";
 import { BackendError, useBackend, type NewSource } from "../../lib/backend";
 
+interface ServerSource {
+  id: string;
+  name: string;
+  color: string;
+}
+
+/** Sources the server knows that this account's settings don't have yet. */
+export function missingSources(server: Record<string, { name: string; color: string }>, localIds: string[]): ServerSource[] {
+  return Object.entries(server)
+    .filter(([id]) => !localIds.includes(id))
+    .map(([id, c]) => ({ id, name: c.name, color: c.color }));
+}
+
 interface Writable {
   id: string;
   name: string;
@@ -20,6 +33,7 @@ export function CaldavPanel() {
   const { addConnection } = useConnectionStore();
   const { refresh } = useSourceSync();
   const [writable, setWritable] = useState<Writable[]>([]);
+  const [missing, setMissing] = useState<ServerSource[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", url: "", username: "", password: "" });
@@ -32,6 +46,7 @@ export function CaldavPanel() {
       const known = await backend.events(now, new Date(now.getTime() + 86_400_000));
       const list = Object.entries(known).filter(([, c]) => c.writable).map(([id, c]) => ({ id, name: c.name }));
       setWritable(list);
+      setMissing(missingSources(known, useConnectionStore.getState().connections.map((c) => c.id)));
       setCalendar((c) => (c.connectionId || !list[0] ? c : { ...c, connectionId: list[0].id }));
     } catch {
       /* the panel stays usable for adding a server */
@@ -65,6 +80,15 @@ export function CaldavPanel() {
   return (
     <div className="rounded-lg border border-border p-3 space-y-3">
       <p className="text-sm font-medium">Calendriers CalDAV (Radicale, Nextcloud…)</p>
+
+      {missing.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">Connus du serveur mais absents de ce compte : {missing.map((m) => m.name).join(", ")}.</p>
+          <Button size="sm" variant="outline" onClick={() => { register(missing); setMissing([]); void refresh(); }}>
+            Récupérer {missing.length > 1 ? `les ${missing.length} sources` : "cette source"}
+          </Button>
+        </div>
+      )}
 
       {writable.length > 0 && (
         <div className="space-y-2">

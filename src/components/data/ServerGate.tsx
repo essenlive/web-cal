@@ -1,7 +1,7 @@
 "use client";
 
 import { useServerStore } from "../../store";
-import { ServerTab } from "./ServerTab";
+import { AccountTab } from "./AccountTab";
 
 /**
  * The app only works against an Overcal server: until this browser holds a session, show the
@@ -15,7 +15,7 @@ export function ServerGate({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-background bg-pattern flex items-start justify-center p-6">
       <div className="w-full max-w-lg rounded-xl border border-border bg-card p-6 space-y-4">
         <h1 className="text-lg font-bold text-foreground">Connexion à Overcal</h1>
-        <ServerTab />
+        <AccountTab />
       </div>
     </div>
   );

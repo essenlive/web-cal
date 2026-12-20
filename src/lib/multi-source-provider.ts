@@ -30,7 +30,7 @@ function makeProvider(conn: Connection): DataProvider {
       if (!linked) {
         return {
           async getEvents() {
-            throw new Error("Non connecté au serveur : connecte-toi dans Données › Compte.");
+            throw new Error("Non connecté au serveur : connecte-toi dans Réglages › Compte.");
           },
         };
       }
